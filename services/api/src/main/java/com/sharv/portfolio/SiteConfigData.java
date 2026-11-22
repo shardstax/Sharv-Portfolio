@@ -1,0 +1,10 @@
+package com.sharv.portfolio;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.util.List;
+public record SiteConfigData(@NotBlank @Size(max=120) String siteTitle,@NotBlank @Size(max=300) String siteDescription,@Pattern(regexp="^https://[A-Za-z0-9.-]+(?::[0-9]{1,5})?/?$") @Size(max=255) String canonicalOrigin,@NotNull @Valid Theme theme,@NotEmpty @Size(min=8,max=8) List<@Valid Section> sections,@Min(1) @Max(12) int featuredProjectsLimit) {
+ @com.fasterxml.jackson.annotation.JsonIgnore @AssertTrue(message="Canonical origin must be a valid HTTPS origin") public boolean isValidOrigin(){if(canonicalOrigin==null||canonicalOrigin.isBlank())return true;try{var uri=new java.net.URI(canonicalOrigin);return "https".equals(uri.getScheme())&&uri.getHost()!=null&&uri.getUserInfo()==null&&uri.getPort()<=65535&&(uri.getPath().isEmpty()||uri.getPath().equals("/"))&&uri.getQuery()==null&&uri.getFragment()==null;}catch(java.net.URISyntaxException e){return false;}}
+ public record Theme(@Pattern(regexp="noir-signal") @NotNull String preset,@Pattern(regexp="#[0-9A-Fa-f]{6}") @NotNull String accent,boolean heroMotifEnabled){}
+ public record Section(@NotNull @Pattern(regexp="hero|work|experience|constellation|skills|about|journal|contact") String key,int order,boolean enabled,boolean showInNav,@NotBlank @Size(max=40) String label){}
+ @com.fasterxml.jackson.annotation.JsonIgnore @AssertTrue(message="Section keys must be unique and hero and contact must remain enabled") public boolean isValidSections(){if(sections==null||sections.stream().anyMatch(java.util.Objects::isNull))return false;return sections.stream().map(Section::key).distinct().count()==sections.size()&&sections.stream().anyMatch(s->"hero".equals(s.key())&&s.enabled())&&sections.stream().anyMatch(s->"contact".equals(s.key())&&s.enabled());}
+}

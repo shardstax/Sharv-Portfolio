@@ -1,0 +1,1 @@
+CREATE TABLE media_asset (id UUID PRIMARY KEY, storage_key UUID NOT NULL UNIQUE, original_name TEXT NOT NULL, mime_type TEXT NOT NULL, size_bytes BIGINT NOT NULL, sha256 TEXT NOT NULL, width INTEGER, height INTEGER, alt_text TEXT NOT NULL, uploaded_by UUID NOT NULL REFERENCES admin_user(id), created_at TIMESTAMPTZ NOT NULL DEFAULT now());

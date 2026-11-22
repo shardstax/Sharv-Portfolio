@@ -1,0 +1,2 @@
+import { LoginForm } from '@/components/studio';
+export default function Login(){return <main className="studio-shell"><div className="studio-card login-card"><p className="eyebrow">NOIR / SIGNAL</p><h1>Studio<span>.</span></h1><p className="studio-muted">Sign in to manage your portfolio.</p><LoginForm/></div></main>}

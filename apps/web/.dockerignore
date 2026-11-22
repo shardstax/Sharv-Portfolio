@@ -1,0 +1,7 @@
+node_modules
+.next
+*.tsbuildinfo
+.chrome-debug
+.chrome-preview
+chrome-test-profile
+.next-test

@@ -1,0 +1,28 @@
+spring:
+  servlet:
+    multipart:
+      max-file-size: 15MB
+      max-request-size: 16MB
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/portfolio}
+    username: ${DATABASE_USER:portfolio}
+    password: ${DATABASE_PASSWORD}
+  session:
+    jdbc:
+      initialize-schema: never
+    timeout: 30m
+  flyway:
+    enabled: true
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        secure: ${SESSION_COOKIE_SECURE:true}
+        same-site: lax
+        name: PORTFOLIO_SESSION
+  error:
+    include-message: never
+    include-stacktrace: never
