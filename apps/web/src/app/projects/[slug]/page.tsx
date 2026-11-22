@@ -1,0 +1,6 @@
+import Link from 'next/link';
+import {notFound} from 'next/navigation';
+import {getProjectBySlug} from '@/lib/content';
+import {Nav} from '@/components/nav';
+import {ProjectArt} from '@/components/shared';
+export default async function Project({params}:{params:Promise<{slug:string}>}){const {slug}=await params;const p=await getProjectBySlug(slug);if(!p)notFound();return <><Nav/><main className="container case-study"><Link href="/projects" className="text-link">← All projects</Link><div className="case-intro"><p className="eyebrow">/ &nbsp; Selected work</p><h1>{p.title}<span>.</span></h1><p>{p.summary}</p><div className="chips">{p.tags.map(t=><span className="chip" key={t}>{t}</span>)}</div><a className="button outline" href={p.sourceUrl} target="_blank" rel="noreferrer">View source ↗</a></div><ProjectArt kind={p.art}/><div className="case-body"><div><p className="eyebrow">/ &nbsp; The case study</p><p className="case-note">A closer look at the thinking and technical decisions behind the project.</p></div><div>{p.sections.map(s=><section key={s.heading}><h2>{s.heading}</h2><p>{s.body}</p></section>)}</div></div><Link className="text-link" href="/projects">← Explore more work</Link></main></>}

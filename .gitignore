@@ -1,0 +1,10 @@
+node_modules/
+.next/
+.env*
+!.env.example
+*.tsbuildinfo
+
+# Local browser inspection profiles
+.chrome-debug/
+.chrome-preview/
+chrome-test-profile/

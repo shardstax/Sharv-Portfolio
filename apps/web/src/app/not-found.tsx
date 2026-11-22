@@ -1,0 +1,2 @@
+import Link from 'next/link';
+export default function NotFound(){return <main className="container unavailable"><Link href="/" className="logo">SD<span>.</span></Link><p className="eyebrow">/ &nbsp; 404 — LOST SIGNAL</p><h1>Nothing here<span>.</span></h1><p>This page couldn’t be found.</p><Link className="button primary" href="/">Back to home ↗</Link></main>}
