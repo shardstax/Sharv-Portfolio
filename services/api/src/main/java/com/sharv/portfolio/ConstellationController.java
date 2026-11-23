@@ -8,9 +8,15 @@ import static org.springframework.http.HttpStatus.NOT_FOUND;
  ConstellationController(ProjectService projects,SectionService sections,SiteConfigService config){this.projects=projects;this.sections=sections;this.config=config;}
  record Node(String id,String label,String type,String description,double x,double y,String href){}
  record Graph(List<Node> nodes,List<List<String>> edges){}
- @GetMapping Graph graph(){if(config.published().sections().stream().noneMatch(s->s.key().equals("constellation")&&s.enabled()))throw new ResponseStatusException(NOT_FOUND);
-  List<ProjectData> all=projects.published();List<SectionService.SkillView> skills=sections.publishedSkills();Map<UUID,SectionService.SkillView> known=new LinkedHashMap<>();for(var s:skills)known.put(s.id(),s);List<ProjectData> related=all.stream().filter(p->p.skillIds().stream().anyMatch(known::containsKey)).toList();LinkedHashSet<UUID> used=new LinkedHashSet<>();for(var p:related)for(UUID id:p.skillIds())if(known.containsKey(id))used.add(id);List<UUID> selected=new ArrayList<>(used);List<Node> nodes=new ArrayList<>();List<List<String>> edges=new ArrayList<>();
-  for(int i=0;i<related.size();i++){var p=related.get(i);nodes.add(new Node("project:"+p.slug(),p.title(),"project",p.summary(),15+(i+1)*70.0/(related.size()+1),55,"/projects/"+p.slug()));for(UUID id:p.skillIds())if(known.containsKey(id))edges.add(List.of("project:"+p.slug(),"skill:"+id));}
-  for(int i=0;i<selected.size();i++){var id=selected.get(i);var skill=known.get(id);nodes.add(new Node("skill:"+id,skill.name(),"technology","Used in the connected published projects.",12+(i+1)*76.0/(selected.size()+1),i%2==0?18:82,null));}if(nodes.isEmpty())throw new ResponseStatusException(NOT_FOUND);return new Graph(nodes,edges);
+ @GetMapping Graph graph(){
+  if(config.published().sections().stream().noneMatch(s->s.key().equals("constellation")&&s.enabled()))throw new ResponseStatusException(NOT_FOUND);
+  List<ProjectData> projectsPublished=projects.published();List<SectionService.SkillView> skills=sections.publishedSkills();Map<UUID,SectionService.SkillView> known=new LinkedHashMap<>();skills.forEach(s->known.put(s.id(),s));
+  List<SectionData.Experience> experience=sections.published("experience").stream().map(x->(SectionData.Experience)x).filter(e->e.skillIds().stream().anyMatch(known::containsKey)).toList();
+  List<ProjectData> related=projectsPublished.stream().filter(p->p.skillIds().stream().anyMatch(known::containsKey)).toList();LinkedHashSet<UUID> used=new LinkedHashSet<>();related.forEach(p->p.skillIds().stream().filter(known::containsKey).forEach(used::add));experience.forEach(e->e.skillIds().stream().filter(known::containsKey).forEach(used::add));
+  List<Node> nodes=new ArrayList<>();List<List<String>> edges=new ArrayList<>();int total=related.size()+experience.size();int idx=0;
+  for(ProjectData p:related){String id="project:"+p.slug();double x=total<2?50:18+64.0*idx/(total-1);nodes.add(new Node(id,p.title(),"project",p.summary(),x,48,"/projects/"+p.slug()));p.skillIds().stream().filter(known::containsKey).forEach(skill->edges.add(List.of(id,"skill:"+skill)));idx++;}
+  for(int i=0;i<experience.size();i++){var e=experience.get(i);String id="experience:"+i;double x=total<2?50:18+64.0*idx/(total-1);nodes.add(new Node(id,e.title()+" / "+e.organization(),"experience",e.summary()+" "+e.period(),x,57,null));e.skillIds().stream().filter(known::containsKey).forEach(skill->edges.add(List.of(id,"skill:"+skill)));idx++;}
+  int j=0;for(UUID id:used){var s=known.get(id);nodes.add(new Node("skill:"+id,s.name(),"technology","A published skill connected to real project and experience entries.",8+84.0*(j+1)/(used.size()+1),j%2==0?18:84,null));j++;}
+  if(nodes.isEmpty())throw new ResponseStatusException(NOT_FOUND);return new Graph(nodes,edges);
  }
 }
