@@ -9,6 +9,6 @@ export interface SkillCategory { name:string; description:string; skills:string[
 export interface EducationEntry { institution:string; credential:string; location:string; period:string }
 export interface ArticleSummary {slug:string;title:string;excerpt:string;category:string;tags:string[];sortOrder:number;coverMediaId?:string|null;coverAlt?:string|null}
 export interface ArticleDetail extends ArticleSummary {bodyMarkdown:string;attachments?:{id:string;alt:string}[]}
-export interface GraphNode { id:string; label:string; type:'project'|'technology'|'experience'|'experience'; description:string; x:number; y:number; href?:string }
+export interface GraphNode { id:string; label:string; type:'project'|'technology'|'experience'; description:string; x:number; y:number; href?:string }
 export interface ConstellationGraph { nodes:GraphNode[]; edges:[string,string][] }
 export interface PortfolioData { profile:Profile; config:SiteConfig; contact:ContactLinks; projects:ProjectDetail[]; experience:ExperienceEntry[]; skills:SkillCategory[]; education:EducationEntry[]; graph:ConstellationGraph; articles?:ArticleSummary[] }
