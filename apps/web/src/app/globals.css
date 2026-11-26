@@ -90,8 +90,11 @@
 @media(max-width:650px){.mesh-canvas{display:block;height:390px}.mesh-node .node-label{max-width:105px;font-size:9px;padding:5px 7px}.mesh-node .node-orb{width:30px;height:30px}.mesh-node.technology .node-orb{width:23px;height:23px}.mesh-node.experience .node-orb{width:35px;height:35px}.constellation-mesh .graph-list{display:flex}.graph-legend{flex-wrap:wrap;gap:12px}.graph-legend .legend-hint{width:100%;margin:0}}
 @media(prefers-reduced-motion:reduce){.mesh-node .node-orb i{animation:none}.mesh-pulse{display:none}}
 
-/* Keep decorative elements still. */
-*, *::before, *::after { animation: none !important; transition: none !important; }
+/* Keep the legacy surfaces still. The public redesign defines its own motion. */
+body:not(:has(.portfolio-page, > .pf)) *, body:not(:has(.portfolio-page, > .pf)) *::before, body:not(:has(.portfolio-page, > .pf)) *::after {
+  animation: none !important;
+  transition: none !important;
+}
 .button:hover, .project-card:hover { transform: none; }
 
 /* Each project carries its own published technology list. */
@@ -161,3 +164,25 @@ body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-seri
 .case-next-link{font-size:24px;font-weight:700;letter-spacing:-.035em}.case-next-link span{color:var(--accent)}.case-next-summary{max-width:58ch;margin:8px 0 0;color:#c0bbc9;font-size:14px;line-height:1.6}
 @media(max-width:700px){.case-next-link{font-size:21px}}
 @media(max-width:800px){.studio-nav nav{scrollbar-width:none}.studio-nav nav::-webkit-scrollbar{display:none}.studio-nav nav{gap:2px}.studio-nav nav a{padding-inline:8px;font-size:11px}}
+
+/* Studio: repository blueprint panel */
+.studio-blueprint{margin-top:24px;display:grid;gap:16px}.studio-blueprint h2{margin:0;font-size:22px}.studio-blueprint .eyebrow{margin-bottom:6px}
+.studio-blueprint-status{align-self:flex-start;padding:4px 10px;border-radius:999px;border:1px solid var(--border);font-size:12px;color:var(--muted);white-space:nowrap}.studio-blueprint-status.is-live{border-color:#2f6b45;color:#86efac}
+.studio-blueprint-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}.studio-blueprint-meta dt{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}.studio-blueprint-meta dd{margin:4px 0 0;font-size:13px}
+.studio-blueprint-review{display:grid;gap:14px;padding-top:16px;border-top:1px solid var(--border)}.studio-blueprint-review fieldset{display:grid;gap:12px;border:1px solid var(--border);border-radius:10px;padding:14px}.studio-blueprint-review legend{padding:0 6px;font-size:13px;color:var(--muted)}.studio-blueprint-review label{display:grid;gap:6px}.studio-blueprint-review code{font-size:12px;color:var(--accent)}
+.studio-blueprint-metric{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin:0}.studio-blueprint-metric small{color:var(--muted)}
+@media(max-width:700px){.studio-blueprint-meta{grid-template-columns:1fr}}
+
+/* Studio: project lineup */
+.studio-lineup ol{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.studio-lineup li{display:grid;grid-template-columns:32px minmax(0,1fr) auto auto auto;align-items:center;gap:14px;padding:10px 14px;border:1px solid var(--border);border-radius:10px;background:rgba(255,255,255,.02)}
+.studio-lineup li.is-home{border-color:#5b4a8f;background:rgba(167,139,250,.07)}
+.studio-lineup-index{font-family:ui-monospace,monospace;font-size:12px;color:var(--muted)}
+.studio-lineup-title{display:flex;flex-direction:column;font-weight:600}.studio-lineup-title small{font-weight:400;font-size:12px;color:var(--muted)}
+.studio-lineup-badge{font-size:12px;color:var(--muted);white-space:nowrap}.studio-lineup li.is-home .studio-lineup-badge{color:#c4b5fd}
+.studio-lineup .studio-check{margin:0;white-space:nowrap}
+.studio-lineup-move{display:inline-flex;gap:4px}.studio-lineup-move button{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit;cursor:pointer}.studio-lineup-move button:disabled{opacity:.3;cursor:default}
+@media(max-width:800px){.studio-lineup li{grid-template-columns:32px minmax(0,1fr) auto}.studio-lineup-badge,.studio-lineup .studio-check{grid-column:2/-1}}
+
+/* Studio: site text */
+.studio-copy{display:grid;gap:12px;margin:8px 0 20px}.studio-copy label{display:grid;gap:6px}

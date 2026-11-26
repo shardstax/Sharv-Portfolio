@@ -14,7 +14,7 @@ export function SectionNavigation(){
    if(!section)return false;
    const heading=section.querySelector('.section-heading, .contact-panel')??section;
    const top=window.scrollY+heading.getBoundingClientRect().top-Math.min(window.innerHeight*.22,180);
-   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+   const reduced=document.documentElement.dataset.quietMotion==='true'||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
    window.scrollTo({top:Math.max(0,top),behavior:animate&&!reduced?'smooth':'instant'});
    return true;
   };

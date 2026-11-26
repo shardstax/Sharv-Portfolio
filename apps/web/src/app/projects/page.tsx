@@ -1,7 +1,30 @@
-import {navigation,monogram} from '@/lib/navigation';
 import Link from 'next/link';
 import {getPublicPortfolioData} from '@/lib/content';
-import {Nav} from '@/components/nav';
-import {ProjectCard} from '@/components/shared';
-export async function generateMetadata(){const data=await getPublicPortfolioData();return {title:'Selected Work',...(data?.config.canonicalOrigin?{alternates:{canonical:'/projects'}}:{})}}
-export default async function Projects(){const data=await getPublicPortfolioData();const projects=data?.projects??[];return <><Nav items={navigation(data)} initials={data?monogram(data.profile.name):undefined}/><main className="container listing"><p className="eyebrow">/ &nbsp; Projects</p><div className="listing-heading"><h1>Selected Work<span>.</span></h1><p>Explore the goals and engineering behind each project.</p></div>{projects.length?<div className="project-stack">{projects.map((p,i)=><ProjectCard key={p.slug} project={p} index={i}/>)}</div>:<p>Project content is not configured.</p>}<Link href="/" className="text-link back-home">← Back home</Link></main></>}
+import {SiteShell, ProjectCard} from '@/components/site/chrome';
+import {copyNode, copyText} from '@/lib/site-copy';
+import {ArrowLeft} from '@/components/site/icons';
+
+export async function generateMetadata() {
+  const data = await getPublicPortfolioData();
+  return {title: 'Projects', ...(data?.config.canonicalOrigin ? {alternates: {canonical: '/projects'}} : {})};
+}
+
+export default async function Projects() {
+  const data = await getPublicPortfolioData();
+  const projects = data?.projects ?? [];
+  return (
+    <SiteShell data={data}>
+      <main className="pf-shell pf-page" id="main-content">
+        <Link href="/" className="pf-back pf-rise"><ArrowLeft size={15} /> Home</Link>
+        <header className="pf-page-head pf-rise" style={{'--d': 1} as React.CSSProperties}>
+          <p className="pf-label">Projects · {projects.length}</p>
+          <h1>{copyNode(data?.config.copy, 'projectsTitle')}</h1>
+          <p>{copyText(data?.config.copy, 'projectsIntro')}</p>
+        </header>
+        {data && projects.length
+          ? <div className="pf-showcase is-static"><div className="pf-pair pf-pair-grid">{projects.map((project, i) => <ProjectCard key={project.slug} project={project} index={i} data={data} priority={i === 0} />)}</div></div>
+          : <p className="pf-muted">No projects have been published yet.</p>}
+      </main>
+    </SiteShell>
+  );
+}

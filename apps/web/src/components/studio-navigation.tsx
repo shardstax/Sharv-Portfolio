@@ -18,7 +18,7 @@ export function StudioNavigation() {
 
   return (
     <aside className="studio-nav">
-      <Link href="/studio" className="studio-brand"><span>SD<span>.</span></span><small>PORTFOLIO STUDIO</small></Link>
+      <Link href="/studio" className="studio-brand"><span>Studio<span>.</span></span></Link>
       <p className="studio-nav-label">WORKSPACE</p>
       <nav aria-label="Studio navigation">
         {items.map((item) => {

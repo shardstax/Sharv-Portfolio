@@ -1,10 +1,255 @@
 import Image from 'next/image';
-import {navigation,monogram} from '@/lib/navigation';
 import Link from 'next/link';
+import type {ReactNode} from 'react';
 import {getPublicPortfolioData} from '@/lib/content';
-import {Nav} from '@/components/nav';
-import {Heading,ProjectCard} from '@/components/shared';
-import {Constellation} from '@/components/constellation';
-import {HeroMesh} from '@/components/hero-mesh';
-export async function generateMetadata(){const data=await getPublicPortfolioData();return data?.config.canonicalOrigin?{alternates:{canonical:'/'}}:{}}
-export default async function Home(){const data=await getPublicPortfolioData();if(!data)return <main className="container unavailable"><p className="eyebrow">NOIR / SIGNAL</p><h1>Content unavailable<span>.</span></h1><p>Portfolio content is not configured.</p></main>;const {profile,projects,experience,skills,education,contact,graph,config,articles}=data;const names=profile.name.split(' ');const enabled=(key:string)=>config.sections?.find(s=>s.key===key)?.enabled??true;const order=(key:string)=>config.sections?.find(s=>s.key===key)?.order;const available=(key:string)=>key==='work'?projects.some(p=>p.featured!==false):key==='experience'?experience.length>0:key==='skills'?skills.length>0:key==='constellation'?graph.nodes.length>0:key==='journal'?!!articles?.length:true;const nav=navigation(data);const initials=monogram(profile.name);const style=config.theme?.accent?({'--accent':config.theme.accent} as React.CSSProperties):undefined;return <div style={style}><Nav items={nav} initials={initials}/><main style={{display:'flex',flexDirection:'column'}}><section className="hero container" id="top" style={{order:order('hero')}}>{config.theme?.heroMotifEnabled!==false&&<HeroMesh projects={projects.filter(p=>p.featured!==false).slice(0,2)}/>}<div className="hero-content"><p className="eyebrow hero-eyebrow">{profile.role}</p><h1>{names[0]}{names.length>1&&<><br/>{names.slice(1).join(' ')}</>}<span>.</span></h1><div className="hero-rule"/><h2>{profile.tagline}</h2><p className="hero-intro">{profile.intro}</p>{enabled('work')&&available('work')&&<a className="button primary" href="#work">Explore my work <span>↗</span></a>}{profile.resumeMediaId&&<a className="button outline resume-button" href={'/api/v1/public/media/'+profile.resumeMediaId} download>Download resume</a>}</div><div className="hero-bottom"><span>{skills.flatMap(s=>s.skills).slice(0,5).map((skill,i)=><span key={skill}>{i>0&&<i>·</i>}{skill.toUpperCase()}</span>)}</span>{enabled('work')&&available('work')&&<a href="#work">SCROLL TO EXPLORE ↓</a>}</div></section>{enabled('work')&&projects.some(p=>p.featured!==false)&&<section className="section container" id="work" style={{order:order('work')}}><Heading label="Projects" title={<>Selected work<span>.</span></>}/><div className="project-stack">{projects.filter(p=>p.featured!==false).slice(0,config.featuredProjectsLimit??4).map((p,i)=><ProjectCard project={p} index={i} key={p.slug}/>)}</div><div className="section-end"><Link href="/projects" className="text-link">View all projects ↗</Link></div></section>} {enabled('experience')&&experience.length>0&&<section className="section container divided" id="experience" style={{order:order('experience')}}><Heading label="Career" title={<>Software engineering<span>.</span></>}/><div className="timeline">{experience.map(e=><article className="timeline-entry" key={e.organization}><div className="timeline-marker"/><div className="experience-top"><div><p className="eyebrow">{e.organization}</p><h3>{e.title}</h3></div><span className="period">{e.period}</span></div><p>{e.summary}</p><ul>{e.achievements.map(a=><li key={a}>{a}</li>)}</ul></article>)}</div></section>} {enabled('constellation')&&graph.nodes.length>0&&<section className="section container divided" id="constellation" style={{order:order('constellation')}}><Heading label="Engineering map" title={<>Projects, skills &amp; experience<span>.</span></>}/><Constellation graph={graph}/></section>} {enabled('skills')&&skills.length>0&&<section className="section container divided" id="skills" style={{order:order('skills')}}><Heading label="Expertise" title={<>Technologies I work with<span>.</span></>}/><div className="skills-grid">{skills.map(s=><article className="skill-card" key={s.name}><span className="skill-icon">{s.icon}</span><div><h3>{s.name}</h3><ul className="skill-list" aria-label={s.name + ' skills'}>{s.skills.map(skill=><li key={skill}>{skill}</li>)}</ul></div></article>)}</div></section>} {enabled('about')&&<section className="section container divided" id="about" style={{order:order('about')}}><Heading label="About" title={<>{profile.name}<span>.</span></>}/><div className="about-grid"><div className="about-copy"><p>{profile.about}</p>{education.map(e=><div className="education" key={e.institution}><span className="skill-icon">◇</span><div><p className="eyebrow">Education / {e.period}</p><h3>{e.credential}</h3><p>{e.institution} · {e.location}</p></div></div>)}</div>{profile.portraitMediaId?<div className="monogram-art portrait-art"><Image src={'/api/v1/public/media/'+profile.portraitMediaId} alt={profile.portraitAlt||'Portrait'} fill sizes="(max-width:650px) 100vw, 360px" unoptimized/></div>:<div className="monogram-art" aria-label="Abstract monogram artwork"><span>{initials}<i>.</i></span><small>NOIR / SIGNAL &nbsp; — &nbsp; ENGINEERED WITH INTENT</small></div>}</div></section>}{enabled('journal')&&!!articles?.length&&<section className="section container divided" id="journal" style={{order:order('journal')}}><Heading label="Engineering journal" title={<>Notes from the backend<span>.</span></>}/><div className="journal-list">{articles.slice(0,3).map(article=><Link className="journal-row" href={'/journal/'+article.slug} key={article.slug}>{article.coverMediaId&&<span className="journal-thumb"><Image src={'/api/v1/public/media/'+article.coverMediaId} alt={article.coverAlt||'Article cover'} fill sizes="120px" unoptimized/></span>}<div><p className="eyebrow">{article.category}</p><h3>{article.title}</h3><p>{article.excerpt}</p></div><span aria-hidden="true">&#8599;</span></Link>)}</div><div className="section-end"><Link href="/journal" className="text-link">View all articles &#8599;</Link></div></section>}<section className="container contact-section" id="contact" style={{order:order('contact')}}><div className="contact-panel"><p className="eyebrow">Contact</p><h2>Get in touch<span>.</span></h2><p>For engineering roles, project conversations, or questions.</p><a href={'mailto:'+contact.email} className="contact-email">{contact.email} ↗</a></div></section></main><footer className="container footer"><Link href="/" className="logo">{initials}<span>.</span></Link><p>© {new Date().getFullYear()} {profile.name}. All rights reserved.</p><div>{contact.socials.map(s=><a key={s.label+s.url} href={s.url} target="_blank" rel="noreferrer">{s.label} ↗</a>)}</div></footer></div>}
+import {resolveBlueprint} from '@/lib/blueprint';
+import {copyNode, copyText} from '@/lib/site-copy';
+import {SiteShell, ProjectCard, media} from '@/components/site/chrome';
+import {HeroTrace} from '@/components/site/hero-trace';
+import {ProjectShowcase} from '@/components/site/project-showcase';
+import {CopyEmail, SkillsExplorer} from '@/components/site/interactive';
+import {RoleDetails} from '@/components/site/role-details';
+import {SummaryButton} from '@/components/site/summary-button';
+import {ArrowDown, ArrowRight, ArrowUpRight, Download, Mail, MapPin, SocialIcon} from '@/components/site/icons';
+
+export async function generateMetadata() {
+  const data = await getPublicPortfolioData();
+  return data?.config.canonicalOrigin ? {alternates: {canonical: '/'}} : {};
+}
+
+function SectionHead({index, label, title, aside}: {index: number; label: string; title: ReactNode; aside?: ReactNode}) {
+  return (
+    <header className="pf-section-head" data-reveal>
+      <p className="pf-label"><span>{String(index).padStart(2, '0')}</span>{label}</p>
+      <div className="pf-section-title">
+        <h2>{title}</h2>
+        {aside}
+      </div>
+    </header>
+  );
+}
+
+const isCurrentRole = (period: string) => /present|current|now/i.test(period);
+
+/** Letters rise one by one in the opening animation; the heading keeps its plain-text label for assistive tech. */
+function splitName(name: string) {
+  let index = 0;
+  return name.split(/(\s+)/).map((word, w) => (/^\s+$/.test(word)
+    ? <span key={w} aria-hidden="true"> </span>
+    : <span key={w} className="pf-word" aria-hidden="true">{[...word].map(ch => <span key={index} className="pf-char" style={{'--c': index++} as React.CSSProperties}>{ch}</span>)}</span>));
+}
+
+/** Layered hero grid: fine and major lines, intersection dots, and a band that lights up around the cursor. */
+function HeroGrid() {
+  return (
+    <div className="pf-hero-gridbg" aria-hidden="true">
+      <div className="pf-grid-minor" />
+      <div className="pf-grid-major" />
+      <div className="pf-grid-glow" />
+      <div className="pf-grid-sweep" />
+    </div>
+  );
+}
+
+export default async function Home() {
+  const data = await getPublicPortfolioData();
+  if (!data) {
+    return (
+      <SiteShell data={null}>
+        <main className="pf-shell pf-empty" id="main-content"><h1>Content unavailable</h1><p>Portfolio content is being prepared. Please check back shortly.</p></main>
+      </SiteShell>
+    );
+  }
+
+  const {profile, projects, experience, skills, education, contact, config, articles} = data;
+  const featured = projects.filter(project => project.featured !== false).slice(0, config.featuredProjectsLimit ?? 4);
+  const sectionConfig = new Map(config.sections?.map(section => [section.key, section]));
+  const enabled = (key: string) => sectionConfig.get(key)?.enabled ?? true;
+  const label = (key: string, fallback: string) => sectionConfig.get(key)?.label || fallback;
+  const order = (key: string, fallback: number) => sectionConfig.get(key)?.order ?? fallback;
+  const resume = profile.resumeMediaId ? media(profile.resumeMediaId) : null;
+  const current = experience[0];
+  const isCurrent = !!current && isCurrentRole(current.period);
+  const firstEducation = education[0];
+  const flows = (featured.length ? featured : projects).map(project => ({slug: project.slug, title: project.title, resolved: resolveBlueprint(project, data.blueprints[project.slug])}));
+
+  // Which published projects used each skill (case-insensitive tag match).
+  const usage: Record<string, string[]> = {};
+  for (const project of projects) for (const tag of project.tags) (usage[tag.toLowerCase()] ??= []).push(project.title);
+
+  const glance = [
+    current && {label: isCurrent ? 'Currently' : 'Most recently', value: <>{current.title} <span>at</span> {current.organization}</>},
+    skills[0] && {label: 'Core stack', value: skills[0].skills.slice(0, 4).join(' · ')},
+    firstEducation && {label: 'Education', value: <>{firstEducation.credential.replace(/\s+in\s+.*/i, '')} <span>·</span> {firstEducation.institution}</>},
+    profile.location && {label: 'Based in', value: profile.location},
+  ].filter(Boolean) as {label: string; value: ReactNode}[];
+
+
+  // Body sections, rendered in the order configured in the studio.
+  const blocks: {key: string; order: number; numbered: boolean; render: (index: number) => ReactNode}[] = [];
+
+  if (enabled('work') && featured.length) blocks.push({key: 'work', order: order('work', 10), numbered: true, render: index => (
+    <section className="pf-section" id="work" key="work">
+      <div className="pf-shell">
+        <SectionHead index={index} label={label('work', 'Work')} title={copyNode(config.copy, 'workTitle')}
+          aside={<Link href="/projects" className="pf-link pf-link-muted">All projects <ArrowRight size={15} /></Link>} />
+        <p className="pf-section-note" data-reveal><span aria-hidden="true">◆</span> Diagrams marked <strong>from repo</strong> are generated from each project&rsquo;s source code.</p>
+        <ProjectShowcase>
+          {featured.map((project, i) => <ProjectCard key={project.slug} project={project} index={i} data={data} />)}
+        </ProjectShowcase>
+      </div>
+    </section>
+  )});
+
+  if (enabled('experience') && experience.length) blocks.push({key: 'experience', order: order('experience', 20), numbered: true, render: index => (
+    <section className="pf-section" id="experience" key="experience">
+      <div className="pf-shell">
+        <SectionHead index={index} label={label('experience', 'Experience')} title={copyNode(config.copy, 'experienceTitle')}
+          aside={resume ? <a href={resume} target="_blank" rel="noreferrer" className="pf-link pf-link-muted">Full resume <ArrowUpRight size={14} /></a> : null} />
+        <ol className="pf-timeline">
+          {experience.map((entry, i) => {
+            const live = isCurrentRole(entry.period);
+            return (
+              <li className={'pf-role pf-spot' + (live ? ' is-current' : '')} key={entry.organization + entry.period} data-reveal style={{'--d': i} as React.CSSProperties}>
+                <div className="pf-role-meta">
+                  <p className="pf-role-period">{live && <i className="pf-pulse" aria-hidden="true" />}{entry.period}</p>
+                  {entry.location && <p className="pf-role-place"><MapPin size={13} />{entry.location}</p>}
+                </div>
+                <div className="pf-role-body">
+                  <h3>{entry.title} <span>· {entry.organization}</span></h3>
+                  {entry.summary && <p className="pf-role-summary">{entry.summary}</p>}
+                  <RoleDetails achievements={entry.achievements} details={entry.details} />
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </section>
+  )});
+
+  if (enabled('skills') && skills.length) blocks.push({key: 'skills', order: order('skills', 40), numbered: true, render: index => (
+    <section className="pf-section" id="skills" key="skills">
+      <div className="pf-shell">
+        <SectionHead index={index} label={label('skills', 'Skills')} title={copyNode(config.copy, 'skillsTitle')} />
+        <SkillsExplorer categories={skills.map(({name, description, skills}) => ({name, description, skills}))} usage={usage} />
+      </div>
+    </section>
+  )});
+
+  if (enabled('about')) blocks.push({key: 'about', order: order('about', 50), numbered: true, render: index => (
+    <section className="pf-section" id="about" key="about">
+      <div className="pf-shell">
+        <SectionHead index={index} label={label('about', 'About')} title={copyNode(config.copy, 'aboutTitle')} />
+        <div className={'pf-about' + (profile.portraitMediaId ? ' has-portrait' : '')}>
+          {profile.portraitMediaId && (
+            <div className="pf-portrait" data-reveal>
+              <Image src={media(profile.portraitMediaId)} alt={profile.portraitAlt || 'Portrait of ' + profile.name} fill sizes="(max-width: 860px) 60vw, 280px" unoptimized />
+            </div>
+          )}
+          <div className="pf-about-copy" data-reveal>
+            {profile.about.split(/\n\s*\n/).filter(Boolean).map((paragraph, i) => <p key={i}>{paragraph}</p>)}
+          </div>
+          {!!education.length && (
+            <aside className="pf-about-side" data-reveal style={{'--d': 1} as React.CSSProperties}>
+              <p className="pf-label">Education</p>
+              {education.map(entry => (
+                <div className="pf-edu" key={entry.institution + entry.period}>
+                  <h3>{entry.credential}</h3>
+                  <p>{entry.institution}</p>
+                  <p className="pf-edu-meta">{entry.period}{entry.location && <> · {entry.location}</>}</p>
+                </div>
+              ))}
+            </aside>
+          )}
+        </div>
+      </div>
+    </section>
+  )});
+
+  if (enabled('journal') && articles?.length) blocks.push({key: 'journal', order: order('journal', 60), numbered: true, render: index => (
+    <section className="pf-section" id="journal" key="journal">
+      <div className="pf-shell">
+        <SectionHead index={index} label={label('journal', 'Journal')} title={copyNode(config.copy, 'journalTitle')}
+          aside={<Link href="/journal" className="pf-link pf-link-muted">All notes <ArrowRight size={15} /></Link>} />
+        <div className="pf-notes">
+          {articles.slice(0, 3).map(article => (
+            <Link className="pf-note pf-spot" href={'/journal/' + article.slug} key={article.slug} data-reveal>
+              <p className="pf-label">{article.category}</p>
+              <h3>{article.title}</h3>
+              <p>{article.excerpt}</p>
+              <span className="pf-note-arrow" aria-hidden="true"><ArrowUpRight size={16} /></span>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </section>
+  )});
+
+
+  if (enabled('contact')) blocks.push({key: 'contact', order: order('contact', 70), numbered: false, render: () => (
+    <section className="pf-section pf-contact-section" id="contact" key="contact">
+      <div className="pf-shell">
+        <div className="pf-contact pf-spot" data-reveal>
+          <p className="pf-label"><i className="pf-pulse" aria-hidden="true" />{label('contact', 'Contact')}</p>
+          <h2>{copyNode(config.copy, 'contactTitle')}</h2>
+          <p className="pf-contact-copy">{copyText(config.copy, 'contactText')}</p>
+          <div className="pf-contact-actions">
+            <a className="pf-btn pf-btn-primary" href={'mailto:' + contact.email}><Mail size={16} /> Email me</a>
+            {resume && <a className="pf-btn" href={resume} download><Download size={16} /> Resume</a>}
+            {contact.socials.map(social => (
+              <a key={social.url} className="pf-btn" href={social.url} target="_blank" rel="noreferrer"><SocialIcon label={social.label} /> {social.label}</a>
+            ))}
+          </div>
+          <CopyEmail email={contact.email} className="pf-contact-email" />
+        </div>
+      </div>
+    </section>
+  )});
+
+  let number = 0;
+  const ordered = blocks.sort((a, b) => a.order - b.order).map(block => block.render(block.numbered ? ++number : 0));
+
+  return (
+    <SiteShell data={data} className="pf-home">
+      <main id="main-content">
+        <section className="pf-hero" id="top">
+          <HeroGrid />
+          <div className="pf-shell pf-hero-grid">
+            <div className="pf-hero-copy">
+              <p className="pf-hero-kicker pf-rise" style={{'--d': 0} as React.CSSProperties}>
+                <span className="pf-chip-status">{isCurrent && <i className="pf-pulse" aria-hidden="true" />}{profile.role}</span>
+                {profile.location && <span className="pf-hero-place"><MapPin size={13} />{profile.location}</span>}
+              </p>
+              <h1 className="pf-hero-name" aria-label={profile.name}>{splitName(profile.name)}</h1>
+              <p className="pf-hero-tagline pf-rise" style={{'--d': 2} as React.CSSProperties}>{profile.tagline}</p>
+              <p className="pf-hero-intro pf-rise" style={{'--d': 3} as React.CSSProperties}>{profile.intro}</p>
+              <div className="pf-hero-actions pf-rise" style={{'--d': 4} as React.CSSProperties}>
+                {enabled('work') && projects.length > 0 && <Link href={featured.length ? '#work' : '/projects'} className="pf-btn pf-btn-primary">View my work <ArrowDown size={16} /></Link>}
+                <SummaryButton />
+                <span className="pf-hero-socials">
+                  {resume && <a href={resume} download aria-label="Download resume" className="pf-icon-btn"><Download size={17} /></a>}
+                  {contact.socials.map(social => (
+                    <a key={social.url} href={social.url} target="_blank" rel="noreferrer" aria-label={social.label} className="pf-icon-btn"><SocialIcon label={social.label} size={17} /></a>
+                  ))}
+                  <a href={'mailto:' + contact.email} aria-label={'Email ' + contact.email} className="pf-icon-btn"><Mail size={17} /></a>
+                </span>
+              </div>
+            </div>
+            {config.theme?.heroMotifEnabled !== false && flows.length > 0 && (
+              <div className="pf-hero-visual pf-rise" style={{'--d': 3} as React.CSSProperties}><HeroTrace flows={flows} /></div>
+            )}
+          </div>
+          {!!glance.length && (
+            <div className="pf-shell">
+              <dl className="pf-glance pf-rise" style={{'--d': 5, '--n': glance.length} as React.CSSProperties}>
+                {glance.map(item => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}
+              </dl>
+            </div>
+          )}
+        </section>
+        {ordered}
+      </main>
+    </SiteShell>
+  );
+}

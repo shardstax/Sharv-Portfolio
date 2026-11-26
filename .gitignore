@@ -9,10 +9,7 @@ node_modules/
 .chrome-preview/
 chrome-test-profile/
 
-# Java build output
-**/target/
-
 .next-test/
 
 # Local uploads
-services/api/data/
+data/
