@@ -1,4 +1,4 @@
-# Sharv Dalal: portfolio
+# Portfolio
 
 A personal portfolio with a private Studio for editing every part of it. One Next.js app serves the public site, the Studio (`/studio`) and the `/api/v1` backend, with PostgreSQL for data.
 

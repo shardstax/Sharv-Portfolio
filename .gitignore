@@ -13,3 +13,6 @@ chrome-test-profile/
 
 # Local uploads
 data/
+
+# Design references and planning notes stay on this machine only
+Reference Material/

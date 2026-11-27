@@ -121,9 +121,9 @@ test('schema is strict everywhere', () => {
 });
 
 test('only public github.com repository URLs are accepted', () => {
-  assert.deepEqual(parseRepo('https://github.com/shardstax/Airstay'), {
-    owner: 'shardstax',
-    repo: 'Airstay',
+  assert.deepEqual(parseRepo('https://github.com/example-org/Sample'), {
+    owner: 'example-org',
+    repo: 'Sample',
   });
   assert.equal(parseRepo('https://github.com/a-b/c.d_e.git/').repo, 'c.d_e');
   assert.equal(parseRepo('https://www.github.com/org/repo/tree/main/src').repo, 'repo');
@@ -174,22 +174,22 @@ test('answers keep only honest sources', () => {
       answered: true,
       answer: ' It uses row locks. ',
       sources: [
-        { kind: 'project', slug: 'air-stay', label: 'AirStay' },
+        { kind: 'project', slug: 'sample-app', label: 'Sample App' },
         { kind: 'project', slug: 'invented', label: 'Ghost' },
-        { kind: 'experience', slug: 'x', label: 'Engineer at Pinnove' },
-        { kind: 'project', slug: 'air-stay', label: 'AirStay' },
+        { kind: 'experience', slug: 'x', label: 'Engineer at Acme' },
+        { kind: 'project', slug: 'sample-app', label: 'Sample App' },
       ],
     },
-    new Set(['air-stay']),
+    new Set(['sample-app']),
   );
   assert.equal(answer.answer, 'It uses row locks.');
   assert.deepEqual(answer.sources, [
-    { kind: 'project', slug: 'air-stay', label: 'AirStay' },
-    { kind: 'experience', slug: '', label: 'Engineer at Pinnove' },
+    { kind: 'project', slug: 'sample-app', label: 'Sample App' },
+    { kind: 'experience', slug: '', label: 'Engineer at Acme' },
   ]);
   const unanswered = cleanAnswer(
-    { answered: false, answer: '', sources: [{ kind: 'project', slug: 'air-stay', label: 'AirStay' }] },
-    new Set(['air-stay']),
+    { answered: false, answer: '', sources: [{ kind: 'project', slug: 'sample-app', label: 'Sample App' }] },
+    new Set(['sample-app']),
   );
   assert.equal(unanswered.answered, false);
   assert.deepEqual(unanswered.sources, []);

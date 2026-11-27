@@ -514,7 +514,7 @@ Suggest two or three short follow-up questions (under 70 characters each) that a
             'Section the fact came from.',
           ),
           slug: core.string('Project slug for project sources, otherwise empty string.'),
-          label: core.string('Short human label, e.g. AirStay or Software Engineer at Pinnove.'),
+          label: core.string('Short human label, e.g. a project name, or a job title at a company.'),
         }),
         'Portfolio items used. Empty when not answered.',
       ),

@@ -37,7 +37,7 @@ test('only safe, minimal data is kept', () => {
   assert.equal(referrerHost('https://www.linkedin.com/in/someone?trk=abc', 'portfolio.dev'), 'linkedin.com');
   assert.equal(referrerHost('https://portfolio.dev/projects', 'portfolio.dev'), '');
   assert.equal(referrerHost('not a url', 'portfolio.dev'), '');
-  assert.equal(cleanPath('/projects/air-stay?utm=x#top'), '/projects/air-stay');
+  assert.equal(cleanPath('/projects/sample-app?utm=x#top'), '/projects/sample-app');
   assert.equal(cleanPath('https://evil.test/'), '');
   assert.equal(cleanPath('/<script>'), '');
   assert.equal(
