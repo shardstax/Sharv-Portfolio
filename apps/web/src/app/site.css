@@ -330,7 +330,13 @@ html[data-theme='light'] .pf-backdrop {
 }
 .pf-hero-intro { margin-top: 20px; max-width: 34em; font-size: 17px; line-height: 1.7; color: var(--pf-muted); }
 .pf-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 32px; }
-.pf-hero-socials { display: inline-flex; gap: 2px; margin-left: 4px; padding-left: 10px; border-left: 1px solid var(--pf-line); }
+.pf-hero-socials { display: flex; flex-basis: 100%; gap: 2px; margin: 6px 0 0 -10px; }
+.pf-split { display: inline-flex; transition: transform .2s var(--pf-ease); }
+.pf-split:hover { transform: translateY(-1px); }
+.pf-split .pf-btn { transform: none; }
+.pf-split .pf-btn:first-child { border-radius: 10px 0 0 10px; }
+.pf-split .pf-split-dl { width: 44px; padding: 0; margin-left: -1px; border-radius: 0 10px 10px 0; }
+.pf-split .pf-btn:hover { position: relative; z-index: 1; }
 
 .pf-glance {
   display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); margin-top: clamp(52px, 8vh, 88px);

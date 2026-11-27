@@ -10,9 +10,10 @@ import {ProjectShowcase} from '@/components/site/project-showcase';
 import {CopyEmail, SkillsExplorer} from '@/components/site/interactive';
 import {RoleDetails} from '@/components/site/role-details';
 import {SummaryButton} from '@/components/site/summary-button';
+import {ResumeButton} from '@/components/site/resume-button';
 import {ContactForm} from '@/components/site/contact-form';
 import {JsonLd, homeSchema, siteOrigin} from '@/components/site/structured-data';
-import {ArrowDown, ArrowRight, ArrowUpRight, Calendar, Download, Mail, MapPin, SocialIcon} from '@/components/site/icons';
+import {ArrowDown, ArrowRight, ArrowUpRight, Calendar, Mail, MapPin, SocialIcon} from '@/components/site/icons';
 
 export async function generateMetadata() {
   const data = await getPublicPortfolioData();
@@ -204,7 +205,7 @@ export default async function Home() {
           <div className="pf-contact-actions">
             <a className={'pf-btn' + (config.contactForm !== false ? '' : ' pf-btn-primary')} href={'mailto:' + contact.email}><Mail size={16} /> Email me</a>
             {config.bookingUrl && <a className="pf-btn" href={config.bookingUrl} target="_blank" rel="noreferrer"><Calendar size={16} /> Book a call</a>}
-            {resume && <a className="pf-btn" href={resume + '?download=1'}><Download size={16} /> Resume</a>}
+            {resume && <ResumeButton href={resume} />}
             {contact.socials.map(social => (
               <a key={social.url} className="pf-btn" href={social.url} target="_blank" rel="noreferrer"><SocialIcon label={social.label} /> {social.label}</a>
             ))}
@@ -238,9 +239,9 @@ export default async function Home() {
               <p className="pf-hero-intro pf-rise" style={{'--d': 3} as React.CSSProperties}>{profile.intro}</p>
               <div className="pf-hero-actions pf-rise" style={{'--d': 4} as React.CSSProperties}>
                 {enabled('work') && projects.length > 0 && <Link href={featured.length ? '#work' : '/projects'} className="pf-btn pf-btn-primary">View my work <ArrowDown size={16} /></Link>}
+                {resume && <ResumeButton href={resume} />}
                 <SummaryButton />
                 <span className="pf-hero-socials">
-                  {resume && <a href={resume + '?download=1'} aria-label="Download resume" className="pf-icon-btn"><Download size={17} /></a>}
                   {contact.socials.map(social => (
                     <a key={social.url} href={social.url} target="_blank" rel="noreferrer" aria-label={social.label} className="pf-icon-btn"><SocialIcon label={social.label} size={17} /></a>
                   ))}
