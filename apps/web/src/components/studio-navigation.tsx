@@ -12,6 +12,7 @@ const groups = [
       { href: '/studio', label: 'Profile' },
       { href: '/studio/projects', label: 'Projects' },
       { href: '/studio/sections', label: 'Sections' },
+      { href: '/studio/skills', label: 'Skills' },
       { href: '/studio/media', label: 'Media' },
     ],
   },

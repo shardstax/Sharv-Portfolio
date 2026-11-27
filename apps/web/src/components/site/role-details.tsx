@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
+import { Markdown } from '@/components/markdown';
 
 const VISIBLE = 3;
 
@@ -9,18 +10,17 @@ export function RoleDetails({ achievements, details }: { achievements: string[];
   const [open, setOpen] = useState(false);
   const id = useId();
   const extra = achievements.slice(VISIBLE);
-  const paragraphs = (details ?? '')
-    .split(/\n\s*\n/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-  const hasMore = extra.length > 0 || paragraphs.length > 0;
+  const text = (details ?? '').trim();
+  const hasMore = extra.length > 0 || text.length > 0;
 
   return (
     <>
       {!!achievements.length && (
         <ul className="pf-role-points">
           {achievements.slice(0, VISIBLE).map((point) => (
-            <li key={point}>{point}</li>
+            <li key={point}>
+              <Markdown inline>{point}</Markdown>
+            </li>
           ))}
         </ul>
       )}
@@ -31,15 +31,17 @@ export function RoleDetails({ achievements, details }: { achievements: string[];
               {!!extra.length && (
                 <ul className="pf-role-points">
                   {extra.map((point) => (
-                    <li key={point}>{point}</li>
+                    <li key={point}>
+                      <Markdown inline>{point}</Markdown>
+                    </li>
                   ))}
                 </ul>
               )}
-              {paragraphs.map((paragraph, i) => (
-                <p key={i} className="pf-role-detail">
-                  {paragraph}
-                </p>
-              ))}
+              {text && (
+                <div className="pf-role-detail">
+                  <Markdown>{text}</Markdown>
+                </div>
+              )}
             </div>
           </div>
           <button

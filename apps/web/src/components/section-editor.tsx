@@ -7,8 +7,10 @@ import { FieldError, fieldError } from '@/components/field-error';
 import ReactMarkdown from 'react-markdown';
 import Image from 'next/image';
 import { MediaPicker } from '@/components/media-picker';
-import { SkillsEditor } from '@/components/skills-editor';
-type Kind = 'experience' | 'skills' | 'skill' | 'education' | 'articles';
+import { SkillPicker } from '@/components/skill-picker';
+import { MarkdownField } from '@/components/markdown-field';
+import { ContributionsEditor } from '@/components/contributions-editor';
+type Kind = 'experience' | 'education' | 'articles';
 type MediaRef = { id: string; alt: string };
 type Item = Record<string, string | string[] | number | null | MediaRef[]>;
 type Draft = {
@@ -19,7 +21,15 @@ type Draft = {
   deleted: boolean;
   slugLocked: boolean;
 };
-type Field = { key: string; label: string; multiline?: boolean; list?: boolean; optional?: boolean };
+type Field = {
+  key: string;
+  label: string;
+  multiline?: boolean;
+  list?: boolean;
+  optional?: boolean;
+  points?: boolean;
+  markdown?: boolean;
+};
 const definitions: Record<Kind, { label: string; fields: Field[]; initial: Item }> = {
   experience: {
     label: 'Experience',
@@ -29,17 +39,13 @@ const definitions: Record<Kind, { label: string; fields: Field[]; initial: Item 
       { key: 'location', label: 'Location' },
       { key: 'period', label: 'Period' },
       { key: 'summary', label: 'Summary', multiline: true },
-      {
-        key: 'achievements',
-        label: 'Key contributions, one per line (the first 3 show by default)',
-        multiline: true,
-        list: true,
-      },
+      { key: 'achievements', label: 'Key contributions', points: true },
       {
         key: 'details',
         label: 'More detail (optional, shown when a visitor expands the role)',
         multiline: true,
         optional: true,
+        markdown: true,
       },
     ],
     initial: {
@@ -53,22 +59,6 @@ const definitions: Record<Kind, { label: string; fields: Field[]; initial: Item 
       sortOrder: 0,
       skillIds: [],
     },
-  },
-  skills: {
-    label: 'Skills',
-    fields: [
-      { key: 'name', label: 'Category name' },
-      { key: 'description', label: 'Description', multiline: true },
-    ],
-    initial: { name: '', description: '', icon: '\u25c7', sortOrder: 0 },
-  },
-  skill: {
-    label: 'Skills',
-    fields: [
-      { key: 'name', label: 'Skill name' },
-      { key: 'categoryId', label: 'Category' },
-    ],
-    initial: { name: '', categoryId: '', sortOrder: 0 },
   },
   articles: {
     label: 'Journal',
@@ -116,22 +106,19 @@ export function SectionEditor() {
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('order');
-  const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
-  const [publishedSkills, setPublishedSkills] = useState<{ id: string; name: string }[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const def = definitions[kind];
   const listField = def.fields.find((f) => f.list);
-  const normalized =
-    form && listField
-      ? {
-          ...form,
-          [listField.key]: listText
-            .split('\n')
-            .map((x) => x.trim())
-            .filter(Boolean),
-        }
-      : form;
+  const clean = (list: unknown) =>
+    ((list as string[] | undefined) ?? []).map((x) => x.trim()).filter(Boolean);
+  const normalized = !form
+    ? form
+    : kind === 'experience'
+      ? { ...form, achievements: clean(form.achievements) }
+      : listField
+        ? { ...form, [listField.key]: clean(listText.split('\n')) }
+        : form;
   const dirty =
     !!form && (creating || (!!selected && JSON.stringify(normalized) !== JSON.stringify(selected.item)));
   const listUrl = (k: Kind) =>
@@ -146,7 +133,6 @@ export function SectionEditor() {
     setItems((await r.json()) as Draft[]);
   }
   useEffect(() => {
-    if (kind === 'skills') return;
     const controller = new AbortController();
     fetch(`/api/v1/admin/sections/${kind}?page=${page}&sort=${sort}&search=${encodeURIComponent(search)}`, {
       cache: 'no-store',
@@ -165,20 +151,6 @@ export function SectionEditor() {
       });
     return () => controller.abort();
   }, [kind, router, page, search, sort]);
-  useEffect(() => {
-    if (kind === 'experience') {
-      fetch('/api/v1/public/skills', { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : []))
-        .then((data: { id: string; name: string }[]) => setPublishedSkills(data))
-        .catch(() => setMessage('Could not load published skills.'));
-      return;
-    }
-    if (kind !== 'skill') return;
-    fetch('/api/v1/public/skill-categories', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : []))
-      .then((data: { id: string; name: string }[]) => setCategories(data))
-      .catch(() => setMessage('Could not load skill categories.'));
-  }, [kind]);
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
       if (dirty) e.preventDefault();
@@ -277,21 +249,19 @@ export function SectionEditor() {
           <h1>
             Content<span>.</span>
           </h1>
-          <p className="studio-muted">Manage experience, skills, education, and journal drafts.</p>
+          <p className="studio-muted">
+            Manage experience, education, and journal drafts. Skills have their own page.
+          </p>
         </div>
       </header>
       <div className="studio-tabs">
-        {(Object.keys(definitions) as Kind[])
-          .filter((k) => k !== 'skill')
-          .map((k) => (
-            <button key={k} type="button" aria-pressed={kind === k} onClick={() => switchKind(k)}>
-              {definitions[k].label}
-            </button>
-          ))}
+        {(Object.keys(definitions) as Kind[]).map((k) => (
+          <button key={k} type="button" aria-pressed={kind === k} onClick={() => switchKind(k)}>
+            {definitions[k].label}
+          </button>
+        ))}
       </div>
-      {kind === 'skills' ? (
-        <SkillsEditor />
-      ) : (
+      {
         <div className="project-editor-layout">
           <aside className="studio-projects">
             <button type="button" className="button primary" onClick={() => choose(null)}>
@@ -357,75 +327,58 @@ export function SectionEditor() {
                         : 'Draft'}
                 </div>
                 <form className="studio-form studio-card" onSubmit={save}>
-                  {def.fields.map((f) => (
-                    <label key={f.key}>
-                      {f.label}
-                      {f.key === 'categoryId' ? (
-                        <select
-                          required
-                          value={String(form[f.key] ?? '')}
-                          onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
-                        >
-                          <option value="">Select a published category</option>
-                          {categories.map((category) => (
-                            <option key={category.id} value={category.id}>
-                              {category.name}
-                            </option>
-                          ))}
-                        </select>
-                      ) : f.multiline ? (
-                        <textarea
-                          required={!f.list && !f.optional}
-                          rows={f.list ? 5 : 3}
-                          value={f.list ? listText : String(form[f.key] ?? '')}
-                          onChange={(e) =>
-                            f.list
-                              ? setListText(e.target.value)
-                              : setForm({ ...form, [f.key]: e.target.value })
-                          }
-                        />
-                      ) : (
-                        <input
-                          required
-                          disabled={f.key === 'slug' && !!selected?.slugLocked}
-                          pattern={f.key === 'slug' ? '[a-z0-9]+(-[a-z0-9]+)*' : undefined}
-                          value={String(form[f.key] ?? '')}
-                          onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
-                        />
-                      )}
-                      <FieldError message={fieldError(errors, f.key)} />
-                    </label>
-                  ))}
-                  {kind === 'experience' && (
-                    <fieldset className="studio-relations">
-                      <legend>Skills used in this role</legend>
-                      <p className="studio-muted">
-                        Link published skills to this experience. They form real connections in the public
-                        engineering mesh.
-                      </p>
-                      {publishedSkills.map((skill) => (
-                        <label className="studio-check" key={skill.id}>
-                          <input
-                            type="checkbox"
-                            checked={((form.skillIds as string[] | undefined) ?? []).includes(skill.id)}
+                  {def.fields.map((f) =>
+                    f.points ? (
+                      <ContributionsEditor
+                        key={f.key}
+                        legend={f.label}
+                        hint="One point per box. Bold, italic, code and links work (Markdown). The first 3 show by default; the rest sit behind “Show more”."
+                        value={(form[f.key] as string[] | undefined) ?? []}
+                        onChange={(value) => setForm({ ...form, [f.key]: value })}
+                      />
+                    ) : f.markdown ? (
+                      <MarkdownField
+                        key={f.key}
+                        label={f.label}
+                        rows={5}
+                        maxLength={4000}
+                        value={String(form[f.key] ?? '')}
+                        onChange={(value) => setForm({ ...form, [f.key]: value })}
+                      />
+                    ) : (
+                      <label key={f.key}>
+                        {f.label}
+                        {f.multiline ? (
+                          <textarea
+                            required={!f.list && !f.optional}
+                            rows={f.list ? 5 : 3}
+                            value={f.list ? listText : String(form[f.key] ?? '')}
                             onChange={(e) =>
-                              setForm({
-                                ...form,
-                                skillIds: e.target.checked
-                                  ? [...((form.skillIds as string[] | undefined) ?? []), skill.id]
-                                  : ((form.skillIds as string[] | undefined) ?? []).filter(
-                                      (id) => id !== skill.id,
-                                    ),
-                              })
+                              f.list
+                                ? setListText(e.target.value)
+                                : setForm({ ...form, [f.key]: e.target.value })
                             }
                           />
-                          {skill.name}
-                        </label>
-                      ))}
-                      {publishedSkills.length === 0 && (
-                        <span className="studio-muted">Publish skills first to link them here.</span>
-                      )}
-                    </fieldset>
+                        ) : (
+                          <input
+                            required
+                            disabled={f.key === 'slug' && !!selected?.slugLocked}
+                            pattern={f.key === 'slug' ? '[a-z0-9]+(-[a-z0-9]+)*' : undefined}
+                            value={String(form[f.key] ?? '')}
+                            onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
+                          />
+                        )}
+                        <FieldError message={fieldError(errors, f.key)} />
+                      </label>
+                    ),
+                  )}
+                  {kind === 'experience' && (
+                    <SkillPicker
+                      legend="Skills used in this role"
+                      hint="These link the role to your skills on the public site."
+                      value={(form.skillIds as string[] | undefined) ?? []}
+                      onChange={(skillIds) => setForm({ ...form, skillIds })}
+                    />
                   )}
                   {kind === 'articles' && (
                     <div className="studio-media">
@@ -623,7 +576,7 @@ export function SectionEditor() {
             )}
           </div>
         </div>
-      )}
+      }
     </div>
   );
 }

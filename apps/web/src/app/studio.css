@@ -776,3 +776,163 @@
   outline: none;
   border-color: var(--accent);
 }
+
+/* Skill picker: removable chips plus a dropdown of the remaining skills */
+.studio-app .skill-picker {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.studio-app .skill-picker legend {
+  padding: 0 6px;
+  font-weight: 700;
+}
+.studio-app .skill-picker > p {
+  margin: 0;
+}
+.studio-app .skill-picker-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.studio-app .skill-picker-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 4px 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--raised);
+  font-size: 14px;
+}
+.studio-app .skill-picker-chip[data-missing='true'] {
+  border-style: dashed;
+  color: var(--muted);
+}
+.studio-app .skill-picker-chip button {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.studio-app .skill-picker-chip button:hover,
+.studio-app .skill-picker-chip button:focus-visible {
+  background: var(--border);
+  color: var(--text);
+}
+.studio-app .skill-picker-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.studio-app .skill-picker-add select {
+  min-width: 220px;
+}
+
+/* Markdown field and contribution list */
+.studio-app .md-field {
+  display: grid;
+  gap: 6px;
+}
+.studio-app .md-field-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.studio-app .md-field-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.studio-app .md-field-tools button,
+.studio-app .contributions-tools button {
+  min-width: 30px;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--raised);
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+}
+.studio-app .md-field-tools button:hover:not(:disabled),
+.studio-app .contributions-tools button:hover:not(:disabled),
+.studio-app .md-field-tools button[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+.studio-app .contributions-tools button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.studio-app .md-field-preview {
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  line-height: 1.6;
+}
+.studio-app .md-field-preview ul,
+.studio-app .md-field-preview ol {
+  padding-left: 22px;
+}
+.studio-app .md-field-preview ul {
+  list-style: disc;
+}
+.studio-app .md-field-preview ol {
+  list-style: decimal;
+}
+.studio-app .contributions {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.studio-app .contributions legend {
+  padding: 0 6px;
+  font-weight: 700;
+}
+.studio-app .contributions > p {
+  margin: 0;
+}
+.studio-app .contributions ol {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.studio-app .contributions li {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  gap: 10px;
+  align-items: start;
+}
+.studio-app .contributions-number {
+  padding-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: right;
+}
+.studio-app .contributions-tools {
+  display: flex;
+  gap: 4px;
+}
+.studio-app .contributions > .button {
+  justify-self: start;
+}
