@@ -134,3 +134,28 @@
   .studio-app .studio-nav-foot :is(a, button) { flex: none; padding: 7px 10px; font-size: 13px; }
   .studio-app .studio-top { flex-wrap: wrap; }
 }
+
+/* Skills: categories and skills on one screen */
+.studio-app .studio-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.studio-app .skills-studio { display: grid; gap: 14px; }
+.studio-app .skills-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.studio-app .skills-bar p { margin: 0; }
+.studio-app .skills-cat > header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.studio-app .skills-cat h2 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.studio-app .skills-cat header p { margin: 4px 0 0; }
+.studio-app .skills-tools { display: flex; gap: 6px; flex: none; }
+.studio-app .skills-badge { font-size: 11px; font-weight: 500; padding: 2px 8px; border: 1px dashed var(--border); border-radius: 999px; color: var(--muted); }
+.studio-app .skills-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; }
+.studio-app .skills-chip { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--raised); color: var(--text); font-size: 14px; cursor: pointer; }
+.studio-app .skills-chip:hover, .studio-app .skills-chip[aria-expanded='true'] { border-color: var(--accent); }
+.studio-app .skills-chip[data-pending='true'] { border-style: dashed; color: var(--muted); }
+.studio-app .skills-edit { display: grid; gap: 12px; margin-top: 14px; padding: 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--raised); }
+.studio-app .skills-edit label { display: grid; gap: 6px; }
+.studio-app .skills-add { display: flex; gap: 8px; margin-top: 14px; }
+.studio-app .skills-add input { flex: 1; min-width: 0; }
+.studio-app .skills-removed summary { cursor: pointer; font-weight: 600; }
+.studio-app .skills-removed ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.studio-app .skills-removed li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+@media (max-width: 700px) { .studio-app .skills-cat > header { flex-direction: column; } }
+.studio-app .skills-add input { padding: 9px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--raised); color: var(--text); font: inherit; }
+.studio-app .skills-add input:focus { outline: none; border-color: var(--accent); }

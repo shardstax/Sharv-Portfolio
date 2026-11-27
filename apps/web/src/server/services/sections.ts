@@ -41,17 +41,17 @@ export async function allPublished() {
     WHERE e.kind = 'SKILL_CATEGORY' AND e.deleted_at IS NULL ORDER BY COALESCE((r.payload->>'sortOrder')::int, 0), e.id`).map(row => {
     const c = shape(skillCategorySchema, row.payload);
     const members = skills.filter(s => s.categoryId === row.id);
-    return {name: c.name, description: c.description, icon: c.icon, skills: members.map(m => m.name), skillDetails: members};
+    return {name: c.name, description: c.description ?? '', icon: c.icon, skills: members.map(m => m.name), skillDetails: members};
   });
   return {experience: await publishedSection('experience'), skills: categories, education: await publishedSection('education')};
 }
 
 const TITLE = sql`lower(COALESCE(r.payload->>'title', r.payload->>'name', r.payload->>'institution', ''))`;
-const DRAFT_COLUMNS = sql`e.id, r.payload, r.version, (e.published_revision_id IS NOT NULL) AS published, (e.deleted_at IS NOT NULL) AS deleted, (e.published_slug IS NOT NULL) AS slug_locked`;
+const DRAFT_COLUMNS = sql`e.id, r.payload, r.version, (e.published_revision_id IS NOT NULL) AS published, (e.deleted_at IS NOT NULL) AS deleted, (e.published_slug IS NOT NULL) AS slug_locked, (e.draft_revision_id IS DISTINCT FROM e.published_revision_id) AS unpublished`;
 
 function draftRow(kind: Kind, row: Record<string, unknown>) {
   return {id: row.id as string, item: shape(SECTION_SCHEMAS[kind], row.payload), version: row.version as number,
-    published: !!row.published, deleted: !!row.deleted, slugLocked: !!row.slug_locked};
+    published: !!row.published, deleted: !!row.deleted, slugLocked: !!row.slug_locked, unpublished: !!row.unpublished};
 }
 
 export async function sectionDrafts(name: string, page: number, search: string, sort: string) {

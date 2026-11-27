@@ -99,7 +99,7 @@ export const experienceSchema = z.object({
 }).superRefine((e, ctx) => {
   if (new Set(e.skillIds).size !== e.skillIds.length) ctx.addIssue({code: 'custom', path: ['uniqueSkills'], message: 'Experience skills must be unique'});
 });
-export const skillCategorySchema = z.object({name: requiredText(100), description: requiredText(300), icon: requiredText(8), sortOrder: int(0, 10000)});
+export const skillCategorySchema = z.object({name: requiredText(100), description: text({max: 300}), icon: requiredText(8), sortOrder: int(0, 10000)});
 export const skillSchema = z.object({name: requiredText(40), categoryId: requiredUuid, sortOrder: int(0, 10000)});
 export const educationSchema = z.object({institution: requiredText(160), credential: requiredText(200), location: requiredText(120), period: requiredText(80), sortOrder: int(0, 10000)});
 const mediaReference = z.object({id: requiredUuid, alt: requiredText(250)});

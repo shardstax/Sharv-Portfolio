@@ -115,6 +115,22 @@ describe('API', {skip}, () => {
     assert.equal((await owner.req('GET', `/admin/projects/${id}`)).json.project.summary, 'Test.');
   });
 
+  test('skills: optional description and unpublished-changes flag', async () => {
+    const find = async (kind, id) => (await owner.req('GET', `/admin/sections/${kind}?page=0&sort=order`)).json.find(d => d.id === id);
+    const cat = await owner.req('POST', '/admin/sections/skills', {body: {name: `Opt ${tag}`, description: '', icon: '*', sortOrder: 9100}});
+    assert.equal(cat.status, 201, 'a category needs no description');
+    assert.equal((await find('skills', cat.json.id)).unpublished, true, 'a new item is not live yet');
+    const published = await owner.req('POST', `/admin/sections/skills/${cat.json.id}/publish`, {body: {version: 1}});
+    assert.equal(published.status, 200);
+    assert.equal((await find('skills', cat.json.id)).unpublished, false, 'nothing pending right after publishing');
+    const renamed = await owner.req('PUT', `/admin/sections/skills/${cat.json.id}`, {body: {item: {...cat.json.item, name: `Renamed ${tag}`}, version: 1}});
+    assert.equal(renamed.status, 200);
+    assert.equal((await find('skills', cat.json.id)).unpublished, true, 'an edit after publishing is pending');
+    const live = (await new Client().req('GET', '/public/sections')).json.skills.find(c => c.name === `Opt ${tag}`);
+    assert.ok(live, 'the published name stays live until the edit is published');
+    assert.equal(live.description, '');
+  });
+
   test('sections: validation, publish rules, article slug lock', async () => {
     const invalid = await owner.req('POST', '/admin/sections/experience', {body: {title: '', organization: 'O', location: 'L', period: 'P', summary: 'S', achievements: [''], sortOrder: -1}});
     assert.equal(invalid.status, 400);
