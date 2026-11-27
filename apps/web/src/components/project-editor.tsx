@@ -2,7 +2,7 @@
 import { RevisionHistory } from '@/components/revision-history';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { csrf, mutate, validationErrors } from '@/lib/studio-api';
+import { mutate, uploadStudioMedia, validationErrors } from '@/lib/studio-api';
 import { FieldError, fieldError } from '@/components/field-error';
 import Image from 'next/image';
 import { MediaPicker } from '@/components/media-picker';
@@ -186,23 +186,10 @@ export function ProjectEditor() {
       setBusy(false);
     }
   }
-  async function storeImage(file: File, alt: string) {
-    const t = await csrf();
-    const body = new FormData();
-    body.set('file', file);
-    body.set('altText', alt.trim());
-    const r = await fetch('/api/v1/admin/media', {
-      method: 'POST',
-      headers: { [t.headerName]: t.token },
-      body,
-    });
-    if (!r.ok) throw Error('Upload failed');
-    return (await r.json()) as { id: string; altText: string };
-  }
   async function saveCover(file: File, alt: string) {
     setBusy(true);
     try {
-      const asset = await storeImage(file, alt);
+      const asset = await uploadStudioMedia(file, alt);
       setForm((current) =>
         current ? { ...current, coverMediaId: asset.id, coverAlt: asset.altText } : current,
       );
@@ -216,7 +203,7 @@ export function ProjectEditor() {
     setBusy(true);
     setMessage('');
     try {
-      const asset = await storeImage(uploadFile, uploadAlt);
+      const asset = await uploadStudioMedia(uploadFile, uploadAlt);
       setForm(
         uploadTarget === 'cover'
           ? { ...form, coverMediaId: asset.id, coverAlt: asset.altText }

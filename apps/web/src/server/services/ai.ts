@@ -1,9 +1,11 @@
 import 'server-only';
 import { sql } from '../db';
 import { ApiError, fail } from '../http';
+import { labDepthMapSchema, validate } from '../validation';
 import * as core from '../blueprint-core';
 import { allowQuestion, cleanAnswer, newAskState, type AskState } from '../ask-core';
 import { actorId, audit, publishedProfile } from './content';
+import { detect, MAX_IMAGE_BYTES, readMediaFile, uploadMedia } from './media';
 import { projectDraft, publishedProjects } from './projects';
 import { allPublished } from './sections';
 
@@ -616,9 +618,55 @@ If <project> has nothing for a field, return an empty string or list for it.`;
   };
 }
 
-// ---------------------------------------------------------------- cover images
+// ---------------------------------------------------------------- images
 
-let coverRunning = false;
+const imageModel = () => process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2';
+const imageQuality = () => process.env.OPENAI_IMAGE_QUALITY || 'medium';
+let imageRunning = false;
+
+async function withImageRequest<T>(run: () => Promise<T>): Promise<T> {
+  if (imageRunning) fail(409, 'An image request is already in progress');
+  imageRunning = true;
+  try {
+    return await run();
+  } finally {
+    imageRunning = false;
+  }
+}
+
+async function requestImage(
+  endpoint: 'generations' | 'edits',
+  body: string | FormData,
+  mimeType: string,
+  unusable: string,
+) {
+  let response: Response;
+  try {
+    response = await fetch(`https://api.openai.com/v1/images/${endpoint}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey()}`,
+        ...(typeof body === 'string' ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body,
+      signal: AbortSignal.timeout(120_000),
+    });
+  } catch {
+    return fail(502, unusable);
+  }
+  if (response.status === 429) fail(429, 'Image provider limit reached');
+  if (!response.ok) fail(502, 'Image provider declined the request');
+  try {
+    const bytes = await readLimited(response, (MAX_IMAGE_BYTES * 4) / 3 + 65536);
+    const data = JSON.parse(new TextDecoder().decode(bytes)) as { data?: { b64_json?: string }[] };
+    const image = Buffer.from(data?.data?.[0]?.b64_json ?? '', 'base64');
+    if (image.length <= MAX_IMAGE_BYTES && detect(image) === mimeType) return image;
+  } catch {
+    return fail(502, unusable);
+  }
+  return fail(502, unusable);
+}
+
 export async function generateCover(body: unknown) {
   if (!aiEnabled()) fail(503, 'AI cover generation is not configured');
   const input = (body ?? {}) as { title?: unknown; summary?: unknown; style?: unknown };
@@ -632,9 +680,7 @@ export async function generateCover(body: unknown) {
   if (!['EDITORIAL', 'SYSTEM_DIAGRAM', 'CONTOUR'].includes(String(input.style)))
     fields.style = 'must not be null';
   if (Object.keys(fields).length) throw new ApiError(400, '', fields);
-  if (coverRunning) fail(409, 'A cover is already being generated');
-  coverRunning = true;
-  try {
+  return withImageRequest(async () => {
     const direction = {
       EDITORIAL: 'A restrained editorial illustration with one strong conceptual motif.',
       SYSTEM_DIAGRAM:
@@ -649,48 +695,56 @@ The visual should read as an illustration, never as a real interface, evidence, 
 Use a dark neutral background, a restrained accent palette, and clear shapes. Keep the subject inside the central 75 percent for cropping.
 Art direction: ${direction}
 Project reference JSON: ${JSON.stringify({ title, summary })}`;
-    let response: Response;
-    try {
-      response = await fetch('https://api.openai.com/v1/images/generations', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${apiKey()}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2',
-          prompt,
-          n: 1,
-          size: '1536x1024',
-          quality: process.env.OPENAI_IMAGE_QUALITY || 'medium',
-          output_format: 'jpeg',
-          output_compression: 85,
-          moderation: 'auto',
-        }),
-        signal: AbortSignal.timeout(120_000),
-      });
-    } catch {
-      return fail(502, 'Image provider did not return a usable cover');
-    }
-    if (response.status === 429) fail(429, 'Image provider limit reached');
-    if (!response.ok) fail(502, 'Image provider declined the request');
-    const data = JSON.parse(
-      Buffer.from(await readLimited(response, (10 * 1024 * 1024 * 4) / 3 + 65536)).toString('utf8'),
+    const image = await requestImage(
+      'generations',
+      JSON.stringify({
+        model: imageModel(),
+        prompt,
+        n: 1,
+        size: '1536x1024',
+        quality: imageQuality(),
+        output_format: 'jpeg',
+        output_compression: 85,
+        moderation: 'auto',
+      }),
+      'image/jpeg',
+      'Image provider did not return a usable cover',
     );
-    const image = Buffer.from(String(data?.data?.[0]?.b64_json ?? ''), 'base64');
-    if (
-      image.length < 3 ||
-      image.length > 10 * 1024 * 1024 ||
-      image[0] !== 255 ||
-      image[1] !== 216 ||
-      image[2] !== 255
-    )
-      fail(502, 'Image provider did not return a usable cover');
-    return new Response(new Uint8Array(image), {
+    return new Response(image, {
       headers: {
         'Content-Type': 'image/jpeg',
         'Cache-Control': 'no-store',
         'X-Content-Type-Options': 'nosniff',
       },
     });
-  } finally {
-    coverRunning = false;
-  }
+  });
+}
+
+export async function createDepthMap(body: unknown, email: string) {
+  if (!aiEnabled()) fail(503, 'AI depth maps are not configured');
+  const { mediaId } = validate(labDepthMapSchema, body);
+  return withImageRequest(async () => {
+    const { bytes, mimeType } = await readMediaFile(mediaId, true);
+    const form = new FormData();
+    form.set('image[]', new Blob([bytes], { type: mimeType }), 'portrait.' + mimeType.split('/')[1]);
+    form.set('model', imageModel());
+    form.set('quality', imageQuality());
+    form.set('output_format', 'png');
+    form.set(
+      'prompt',
+      'Create a grayscale depth map of this portrait. Match the source aspect ratio, framing, camera angle, pose and silhouette exactly. Keep every feature aligned with the source. Encode nearest surfaces in white, farthest surfaces in black, and intermediate depths as smooth gray values. Make the entire background pure black. Use only depth for brightness. Preserve the composition without cropping, moving, adding, or removing anything.',
+    );
+    const unusable = 'Image provider did not return a usable depth map';
+    const image = await requestImage('edits', form, 'image/png', unusable);
+    try {
+      return await uploadMedia(
+        new File([image], 'portrait-depth-map.png', { type: 'image/png' }),
+        'Depth map for portrait',
+        email,
+      );
+    } catch (error) {
+      if (error instanceof ApiError && [400, 413, 415].includes(error.status)) fail(502, unusable);
+      throw error;
+    }
+  });
 }

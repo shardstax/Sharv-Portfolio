@@ -27,6 +27,7 @@ const groups = [
     label: 'Site',
     items: [
       { href: '/studio/settings', label: 'Settings' },
+      { href: '/studio/lab', label: 'Lab' },
       { href: '/studio/activity', label: 'Activity log' },
     ],
   },

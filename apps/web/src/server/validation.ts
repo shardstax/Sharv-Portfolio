@@ -224,6 +224,7 @@ export const articleSchema = z
       });
   });
 
+const hexColor = /^#[0-9A-Fa-f]{6}$/;
 const SECTION_KEYS = [
   'hero',
   'work',
@@ -241,7 +242,7 @@ export const siteConfigSchema = z
     canonicalOrigin: text({ max: 255, pattern: /^https:\/\/[A-Za-z0-9.-]+(?::[0-9]{1,5})?\/?$/ }),
     theme: z.object({
       preset: requiredText(20, { pattern: /^noir-signal$/ }),
-      accent: requiredText(7, { pattern: /^#[0-9A-Fa-f]{6}$/ }),
+      accent: requiredText(7, { pattern: hexColor }),
       heroMotifEnabled: bool,
     }),
     sections: list(
@@ -319,6 +320,92 @@ function validOrigin(value: string) {
   }
 }
 
+const LAB_SECTION_KEYS = [
+  'boot',
+  'hero',
+  'portrait',
+  'experience',
+  'skills',
+  'work',
+  'beyond',
+  'contact',
+] as const;
+const labText = (max: number) => z.string().max(max).default('');
+
+export const labSchema = z
+  .object({
+    enabled: z.boolean().default(true),
+    mainSiteLink: z.boolean().default(true),
+    sections: z
+      .array(z.object({ key: z.enum(LAB_SECTION_KEYS), enabled: z.boolean(), order: z.number().int() }))
+      .length(LAB_SECTION_KEYS.length)
+      .default(() =>
+        LAB_SECTION_KEYS.map((key, index) => ({ key, enabled: key !== 'beyond', order: index * 10 })),
+      ),
+    bootMode: z.enum(['first-visit', 'every-visit', 'off']).default('first-visit'),
+    soundDefault: z.boolean().default(false),
+    accent: z.string().regex(hexColor, 'Use a hex color such as #8b5cf6').default('#8b5cf6'),
+    accentSecondary: z.string().regex(hexColor, 'Use a hex color such as #22d3ee').default('#22d3ee'),
+    copy: z
+      .object({
+        heroKicker: labText(80),
+        heroTagline: labText(160),
+        scrollHint: labText(60),
+        principle: labText(240),
+        principleHighlight: labText(80),
+        drives: labText(600),
+        experienceTitle: labText(80),
+        skillsTitle: labText(80),
+        workTitle: labText(80),
+        beyondTitle: labText(80),
+        contactTitle: labText(120),
+        contactText: labText(300),
+        footerLine: labText(120),
+      })
+      .prefault({}),
+    portrait: z
+      .object({
+        frontMediaId: optionalUuid,
+        angleMediaId: optionalUuid,
+        depthMediaId: optionalUuid,
+        alt: labText(200),
+      })
+      .prefault({ frontMediaId: null, angleMediaId: null, depthMediaId: null }),
+    projects: z.array(z.string().max(100).regex(SLUG, 'Use a valid project slug')).max(24).default([]),
+    beyond: z
+      .array(z.object({ mediaId: requiredUuid, caption: labText(160) }))
+      .max(12)
+      .default([]),
+  })
+  .superRefine((lab, ctx) => {
+    const keys = lab.sections.map((section) => section.key);
+    if (
+      new Set(keys).size !== keys.length ||
+      !lab.sections.some((section) => section.key === 'hero' && section.enabled) ||
+      !lab.sections.some((section) => section.key === 'contact' && section.enabled)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['validSections'],
+        message: 'Section keys must be unique and hero and contact must remain enabled',
+      });
+    }
+    if (new Set(lab.projects).size !== lab.projects.length)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['projects'],
+        message: 'Each project can appear in the Lab only once',
+      });
+    if (lab.copy.principleHighlight && !lab.copy.principle.includes(lab.copy.principleHighlight))
+      ctx.addIssue({
+        code: 'custom',
+        path: ['copy', 'principleHighlight'],
+        message: 'Use a phrase from the principle',
+      });
+  });
+
+export const labDepthMapSchema = z.object({ mediaId: requiredUuid });
+
 export const loginSchema = z.object({
   email: requiredText(254, { email: true }),
   password: requiredText(128),
@@ -327,6 +414,7 @@ export const loginSchema = z.object({
 export type ProfileData = z.infer<typeof profileSchema>;
 export type ProjectData = z.infer<typeof projectSchema>;
 export type SiteConfigData = z.infer<typeof siteConfigSchema>;
+export type LabSettings = z.infer<typeof labSchema>;
 
 export const SECTION_SCHEMAS = {
   experience: experienceSchema,

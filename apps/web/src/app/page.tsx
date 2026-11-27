@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { getPublicPortfolioData } from '@/lib/content';
+import { getPublishedLabSettings, getPublicPortfolioData } from '@/lib/content';
 import { resolveBlueprint } from '@/lib/blueprint';
 import { copyNode, copyText } from '@/lib/site-copy';
 import { SiteShell, ProjectCard, media, RESUME } from '@/components/site/chrome';
@@ -88,7 +88,7 @@ function HeroGrid() {
 }
 
 export default async function Home() {
-  const data = await getPublicPortfolioData();
+  const [data, lab] = await Promise.all([getPublicPortfolioData(), getPublishedLabSettings()]);
   if (!data) {
     return (
       <SiteShell data={null}>
@@ -453,6 +453,11 @@ export default async function Home() {
                 )}
                 {resume && <ResumeButton href={resume} />}
                 <SummaryButton />
+                {lab?.enabled && lab.mainSiteLink && (
+                  <Link href="/lab" className="pf-btn" prefetch={false}>
+                    Step inside <ArrowRight size={16} />
+                  </Link>
+                )}
                 <span className="pf-hero-socials">
                   {contact.socials.map((social) => (
                     <a

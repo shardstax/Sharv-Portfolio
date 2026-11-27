@@ -4,17 +4,24 @@ import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { imageSize } from 'image-size';
 import { PDFDocument } from 'pdf-lib';
+import type { Fragment } from 'postgres';
 import { sql } from '../db';
 import { fail } from '../http';
-import { actorId, audit, publishedSiteConfig } from './content';
+import { actorId, audit, IMAGE_TYPES, publishedSiteConfig } from './content';
 
 type Tx = typeof sql;
 const asTx = (tx: unknown) => tx as Tx;
 const root = () => resolve(process.env.MEDIA_STORAGE_DIR || './data/media');
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+
+const labMediaReference = (id: string | Fragment) => sql`(
+  ${id} IN (r.payload#>>'{portrait,frontMediaId}', r.payload#>>'{portrait,angleMediaId}', r.payload#>>'{portrait,depthMediaId}')
+  OR r.payload->'beyond' @> jsonb_build_array(jsonb_build_object('mediaId', ${id}::text))
+)`;
 
 const ASSET_COLUMNS = sql`m.id, m.original_name, m.mime_type, m.size_bytes, m.width, m.height, m.alt_text, (m.deleted_at IS NOT NULL) AS deleted,
   (SELECT count(*) FROM content_revision r WHERE r.payload->>'coverMediaId' = m.id::text OR r.payload->>'resumeMediaId' = m.id::text
-    OR r.payload->>'portraitMediaId' = m.id::text
+    OR r.payload->>'portraitMediaId' = m.id::text OR ${labMediaReference(sql`m.id::text`)}
     OR EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(r.payload->'gallery') = 'array' THEN r.payload->'gallery' ELSE '[]'::jsonb END) g WHERE g->>'id' = m.id::text)
     OR EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(r.payload->'attachments') = 'array' THEN r.payload->'attachments' ELSE '[]'::jsonb END) a WHERE a->>'id' = m.id::text)) AS usage_count`;
 
@@ -116,7 +123,7 @@ export async function uploadMedia(file: unknown, alt: unknown, email: string) {
   const upload = file as File;
   const bytes = new Uint8Array(await upload.arrayBuffer());
   const type = detect(bytes);
-  if (type.startsWith('image/') && bytes.length > 10 * 1024 * 1024) fail(413);
+  if (type.startsWith('image/') && bytes.length > MAX_IMAGE_BYTES) fail(413);
   let width: number | null = null,
     height: number | null = null;
   if (type === 'application/pdf') {
@@ -176,7 +183,8 @@ export async function isPublished(id: string) {
   const [{ direct }] =
     await sql`SELECT EXISTS (SELECT 1 FROM content_entry e JOIN content_revision r ON r.id = e.published_revision_id WHERE e.deleted_at IS NULL AND (
     (e.kind = 'PROJECT' AND (r.payload->>'coverMediaId' = ${id} OR EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(r.payload->'gallery') = 'array' THEN r.payload->'gallery' ELSE '[]'::jsonb END) g WHERE g->>'id' = ${id})))
-    OR (e.kind = 'PROFILE' AND (r.payload->>'resumeMediaId' = ${id} OR r.payload->>'portraitMediaId' = ${id})))) AS direct`;
+    OR (e.kind = 'PROFILE' AND (r.payload->>'resumeMediaId' = ${id} OR r.payload->>'portraitMediaId' = ${id}))
+    OR (e.kind = 'LAB' AND ${labMediaReference(id)}))) AS direct`;
   if (direct) return true;
   const config = await publishedSiteConfig();
   if (!config.sections.some((s) => s.key === 'journal' && s.enabled)) return false;
@@ -186,20 +194,29 @@ export async function isPublished(id: string) {
   return !!article;
 }
 
-export async function mediaFile(id: string, published: boolean) {
-  const found = await findMedia(id);
-  if (found.deleted) fail(404);
-  const [row] = await sql`SELECT storage_key FROM media_asset WHERE id = ${id}`;
-  let bytes: Buffer;
+export async function readMediaFile(id: string, imageOnly = false) {
+  const [row] =
+    await sql`SELECT storage_key, mime_type, size_bytes FROM media_asset WHERE id = ${id} AND deleted_at IS NULL`;
+  if (!row) fail(404);
+  const mimeType = row.mime_type as string;
+  if (imageOnly && !IMAGE_TYPES.includes(mimeType)) fail(400, 'Choose an uploaded PNG, JPEG, or WebP image');
+  if (imageOnly && Number(row.size_bytes) > MAX_IMAGE_BYTES) fail(413, 'The image is too large');
+  let bytes;
   try {
     bytes = await readFile(resolve(root(), row.storage_key));
   } catch {
     return fail(404);
   }
-  return new Response(new Uint8Array(bytes), {
+  if (imageOnly && bytes.length > MAX_IMAGE_BYTES) fail(413, 'The image is too large');
+  return { bytes, mimeType };
+}
+
+export async function mediaFile(id: string, published: boolean) {
+  const { bytes, mimeType } = await readMediaFile(id);
+  return new Response(bytes, {
     headers: {
-      'Content-Type': found.mimeType,
-      'Content-Disposition': found.mimeType === 'application/pdf' ? 'attachment' : 'inline',
+      'Content-Type': mimeType,
+      'Content-Disposition': mimeType === 'application/pdf' ? 'attachment' : 'inline',
       'X-Content-Type-Options': 'nosniff',
       'Cache-Control': published ? 'no-cache' : 'no-store',
     },

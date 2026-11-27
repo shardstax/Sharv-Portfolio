@@ -14,7 +14,9 @@ import type {
   ArticleDetail,
 } from './types';
 import { migrate } from '@/server/db';
+import type { LabSettings } from '@/server/validation';
 import { publishedProfile, publishedSiteConfig } from '@/server/services/content';
+import { publishedLab } from '@/server/services/lab';
 import { publishedProjects } from '@/server/services/projects';
 import { allPublished } from '@/server/services/sections';
 import { constellation, journalArticle, journalPage, sitemapData } from '@/server/services/misc';
@@ -51,18 +53,9 @@ function applyLineup(
     .map((project) => ({ ...project, featured: featured.get(project.slug) ?? false }));
 }
 
-/** Memoized per request: layout, page and metadata share one set of queries. */
-export const getPublicPortfolioData = cache(async (): Promise<PortfolioData | null> => {
-  const [published, projects, sections, config, articles, graph, blueprints] = await Promise.all([
-    read<PublishedProfile>(publishedProfile),
-    read<ProjectDetail[]>(publishedProjects),
-    read<Sections>(allPublished),
-    read<Omit<SiteConfig, 'journalEnabled'>>(publishedSiteConfig),
-    read<JournalPage>(() => journalPage(0, 3)),
-    read<ConstellationGraph>(constellation),
-    read<PublicBlueprint[]>(publishedBlueprints),
-  ]);
-  if (!published || !config) return null;
+const getIdentity = cache(async () => {
+  const published = await read<PublishedProfile>(publishedProfile);
+  if (!published) return null;
   const { email, github, linkedin, socialLinks, ...profile } = published;
   return {
     profile,
@@ -74,6 +67,54 @@ export const getPublicPortfolioData = cache(async (): Promise<PortfolioData | nu
         ...(socialLinks ?? []),
       ],
     },
+  };
+});
+
+const getProjects = cache(() => read<ProjectDetail[]>(publishedProjects));
+const getSections = cache(() => read<Sections>(allPublished));
+const getSiteConfig = cache(() => read<Omit<SiteConfig, 'journalEnabled'>>(publishedSiteConfig));
+export const getPublishedLabSettings = cache(() => read<LabSettings>(publishedLab));
+
+export const getLabData = cache(async () => {
+  const lab = await getPublishedLabSettings();
+  if (!lab?.enabled) return null;
+  const [identity, projects, sections, config] = await Promise.all([
+    getIdentity(),
+    getProjects(),
+    getSections(),
+    lab.projects.length ? null : getSiteConfig(),
+  ]);
+  if (!identity) return null;
+  let lineup = projects ?? [];
+  if (lab.projects.length) {
+    const bySlug = new Map(lineup.map((project) => [project.slug, project]));
+    lineup = lab.projects.flatMap((slug) => bySlug.get(slug) ?? []);
+  } else {
+    lineup = applyLineup(lineup, config?.projectLineup);
+  }
+  return {
+    lab,
+    ...identity,
+    projects: lineup,
+    experience: sections?.experience ?? [],
+    skills: sections?.skills ?? [],
+  };
+});
+
+/** Memoized per request: layout, page and metadata share one set of queries. */
+export const getPublicPortfolioData = cache(async (): Promise<PortfolioData | null> => {
+  const [identity, projects, sections, config, articles, graph, blueprints] = await Promise.all([
+    getIdentity(),
+    getProjects(),
+    getSections(),
+    getSiteConfig(),
+    read<JournalPage>(() => journalPage(0, 3)),
+    read<ConstellationGraph>(constellation),
+    read<PublicBlueprint[]>(publishedBlueprints),
+  ]);
+  if (!identity || !config) return null;
+  return {
+    ...identity,
     config: { ...config, journalEnabled: !!articles?.items.length },
     articles: articles?.items ?? [],
     projects: applyLineup(projects ?? [], config.projectLineup),

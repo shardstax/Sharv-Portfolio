@@ -99,6 +99,7 @@ describe('API', { skip }, () => {
       '/public/projects',
       '/public/sections',
       '/public/site-config',
+      '/public/lab',
       '/public/skills',
       '/public/blueprints',
       '/public/ask',
@@ -452,6 +453,118 @@ describe('API', { skip }, () => {
       JSON.stringify(site.json),
     );
     assert.ok((await owner.req('GET', '/admin/audit')).json.length > 0);
+  });
+
+  test('Lab settings: validate, save, publish media, and restore history', async () => {
+    const anon = new Client();
+    assert.equal((await anon.req('GET', '/admin/lab')).status, 401);
+    await anon.refresh();
+    assert.equal((await anon.req('POST', '/admin/lab/depth-map', { body: {} })).status, 401);
+
+    const original = await owner.req('GET', '/admin/lab');
+    const currentPublic = await anon.req('GET', '/public/lab');
+    const history = await owner.req('GET', '/admin/revisions/lab/singleton');
+    assert.equal(original.status, 200);
+    assert.equal(currentPublic.status, 200);
+    assert.equal(history.status, 200);
+    const originalRevision = history.json.find((revision) => revision.published);
+    assert.ok(originalRevision);
+    const { lab, version } = original.json;
+
+    const invalid = await owner.req('PUT', '/admin/lab', {
+      body: {
+        version,
+        lab: {
+          ...lab,
+          accent: 'purple',
+          sections: lab.sections.map((section) => {
+            if (section.key === 'boot') return { ...section, key: 'hero', enabled: false };
+            return section.key === 'hero' ? { ...section, enabled: false } : section;
+          }),
+          copy: { ...lab.copy, principle: 'Build thoughtfully.', principleHighlight: 'Missing phrase' },
+          projects: ['same-project', 'same-project'],
+        },
+      },
+    });
+    assert.equal(invalid.status, 400);
+    assert.ok(
+      ['lab.accent', 'lab.validSections', 'lab.copy.principleHighlight', 'lab.projects'].every(
+        (key) => key in invalid.json.fieldErrors,
+      ),
+      JSON.stringify(invalid.json),
+    );
+
+    const missingImage = await owner.req('PUT', '/admin/lab', {
+      body: {
+        version,
+        lab: { ...lab, portrait: { ...lab.portrait, depthMediaId: '00000000-0000-4000-8000-000000000000' } },
+      },
+    });
+    assert.equal(missingImage.status, 400);
+    assert.ok(missingImage.json.fieldErrors['lab.portrait.depthMediaId']);
+
+    const image = await owner.req('POST', '/admin/media', {
+      form: upload(png(4, 3), `lab-${tag}.png`, 'image/png', 'Lab test image'),
+    });
+    const gallery = await owner.req('POST', '/admin/media', {
+      form: upload(png(4, 3), `lab-gallery-${tag}.png`, 'image/png', 'Lab gallery test image'),
+    });
+    assert.equal(image.status, 201);
+    assert.equal(gallery.status, 201);
+    const imageFeatures = await owner.req('GET', '/admin/cover-generation');
+    assert.equal(imageFeatures.status, 200);
+    if (!imageFeatures.json.enabled) {
+      assert.equal(
+        (await owner.req('POST', '/admin/lab/depth-map', { body: { mediaId: image.json.id } })).status,
+        503,
+      );
+    }
+    const mediaPaths = [image.json.id, gallery.json.id].map((id) => '/public/media/' + id);
+    const changed = {
+      ...lab,
+      mainSiteLink: !currentPublic.json.mainSiteLink,
+      soundDefault: !lab.soundDefault,
+      portrait: { ...lab.portrait, frontMediaId: image.json.id },
+      beyond: [{ mediaId: gallery.json.id, caption: 'Lab test' }],
+    };
+    const saved = await owner.req('PUT', '/admin/lab', { body: { version, lab: changed } });
+    assert.equal(saved.status, 200, JSON.stringify(saved.json));
+    let latestVersion = saved.json.version;
+    try {
+      assert.deepEqual(saved.json, { lab: changed, version: version + 1, published: false });
+      assert.deepEqual((await anon.req('GET', '/public/lab')).json, currentPublic.json);
+      for (const path of mediaPaths) assert.equal((await anon.req('GET', path)).status, 404);
+
+      const stale = await owner.req('POST', '/admin/lab/publish', { body: { version } });
+      assert.equal(stale.status, 409);
+      const published = await owner.req('POST', '/admin/lab/publish', { body: { version: latestVersion } });
+      assert.equal(published.status, 200);
+      assert.equal(published.json.published, true);
+      assert.deepEqual((await anon.req('GET', '/public/lab')).json, changed);
+      for (const path of mediaPaths) assert.equal((await anon.req('GET', path, { raw: true })).status, 200);
+      assert.equal((await owner.req('DELETE', '/admin/media/' + image.json.id)).status, 409);
+    } finally {
+      const restored = await owner.req('POST', '/admin/revisions/lab/singleton/restore', {
+        body: { revisionId: originalRevision.id, version: latestVersion },
+      });
+      assert.equal(restored.status, 200, JSON.stringify(restored.json));
+      latestVersion = restored.json.version;
+      assert.equal(
+        (await owner.req('POST', '/admin/lab/publish', { body: { version: latestVersion } })).status,
+        200,
+      );
+      if (!original.json.published) {
+        assert.equal(
+          (await owner.req('PUT', '/admin/lab', { body: { version: latestVersion, lab } })).status,
+          200,
+        );
+      }
+    }
+    assert.deepEqual((await anon.req('GET', '/public/lab')).json, currentPublic.json);
+    const restoredDraft = await owner.req('GET', '/admin/lab');
+    assert.deepEqual(restoredDraft.json.lab, lab);
+    assert.equal(restoredDraft.json.published, original.json.published);
+    for (const path of mediaPaths) assert.equal((await anon.req('GET', path)).status, 404);
   });
 
   test(

@@ -13,6 +13,20 @@ export async function mutate(url: string, method: string, body?: unknown) {
   });
 }
 
+export async function uploadStudioMedia(file: File, alt: string) {
+  const token = await csrf();
+  const body = new FormData();
+  body.set('file', file);
+  body.set('altText', alt.trim());
+  const response = await fetch('/api/v1/admin/media', {
+    method: 'POST',
+    headers: { [token.headerName]: token.token },
+    body,
+  });
+  if (!response.ok) throw new Error('Upload failed');
+  return (await response.json()) as { id: string; altText: string };
+}
+
 export async function validationErrors(response: Response): Promise<Record<string, string>> {
   if (response.status !== 400) return {};
   try {

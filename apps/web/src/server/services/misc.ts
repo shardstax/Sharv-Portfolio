@@ -5,6 +5,7 @@ import {
   articleSchema,
   educationSchema,
   experienceSchema,
+  labSchema,
   profileSchema,
   projectSchema,
   shape,
@@ -13,7 +14,7 @@ import {
   skillSchema,
   validate,
 } from '../validation';
-import { actorId, audit, publishedSiteConfig } from './content';
+import { actorId, audit, newRevision, publishedSiteConfig } from './content';
 import { publishedProjects } from './projects';
 import { publishedSection, publishedSkills } from './sections';
 
@@ -25,6 +26,7 @@ const asTx = (tx: unknown) => tx as Tx;
 const KINDS: Record<string, [string, Parameters<typeof validate>[0]]> = {
   profile: ['PROFILE', profileSchema],
   'site-config': ['SITE_CONFIG', siteConfigSchema],
+  lab: ['LAB', labSchema],
   projects: ['PROJECT', projectSchema],
   experience: ['EXPERIENCE', experienceSchema],
   skills: ['SKILL_CATEGORY', skillCategorySchema],
@@ -36,9 +38,10 @@ const KINDS: Record<string, [string, Parameters<typeof validate>[0]]> = {
 async function revisionEntry(kind: string, identifier: string, tx: Tx = sql) {
   const spec = KINDS[kind];
   if (!spec) fail(404);
-  if (kind === 'profile' || kind === 'site-config') {
+  if (kind === 'profile' || kind === 'site-config' || kind === 'lab') {
     if (identifier !== 'singleton') fail(404);
     const [row] = await tx`SELECT id FROM content_entry WHERE kind = ${spec[0]}`;
+    if (!row) fail(404);
     return row.id as string;
   }
   if (!isUuid(identifier)) fail(404);
@@ -72,8 +75,10 @@ export async function restoreRevision(
     const tx = asTx(raw);
     const entry = await revisionEntry(kind, identifier, tx);
     const [row] =
-      await tx`SELECT r.version, e.deleted_at FROM content_entry e JOIN content_revision r ON r.id = e.draft_revision_id WHERE e.id = ${entry} FOR UPDATE OF e`;
-    if (row.deleted_at !== null || row.version !== body.version) fail(409);
+      await tx`SELECT draft_revision_id, deleted_at FROM content_entry WHERE id = ${entry} FOR UPDATE`;
+    if (row.deleted_at !== null) fail(409);
+    const [draft] = await tx`SELECT version FROM content_revision WHERE id = ${row.draft_revision_id}`;
+    if (draft?.version !== body.version) fail(409);
     const [source] =
       await tx`SELECT payload FROM content_revision WHERE id = ${body.revisionId as string} AND entry_id = ${entry}`;
     if (!source) fail(404);
@@ -85,9 +90,7 @@ export async function restoreRevision(
     }
     const actor = await actorId(tx, email);
     [{ next }] = await tx`SELECT max(version) + 1 AS next FROM content_revision WHERE entry_id = ${entry}`;
-    const revision = crypto.randomUUID();
-    await tx`INSERT INTO content_revision(id, entry_id, version, payload, created_by) VALUES (${revision}, ${entry}, ${next}, ${tx.json(payload as never)}, ${actor})`;
-    await tx`UPDATE content_entry SET draft_revision_id = ${revision} WHERE id = ${entry}`;
+    await newRevision(tx, entry, next, payload, actor);
     await audit(tx, actor, 'RESTORE_REVISION', entry);
   });
   return { version: next };
@@ -100,7 +103,7 @@ export async function auditEvents(page: number) {
   // Name each event after the item it touched (its draft or published title), so the log says which project changed.
   return (
     await sql`SELECT a.id, a.action, a.entry_id, a.target_kind, a.target_id, a.created_at,
-      COALESCE(r.payload->>'title', r.payload->>'name') AS entry_title
+      COALESCE(r.payload->>'title', r.payload->>'name', CASE WHEN e.kind = 'LAB' THEN 'Lab' END) AS entry_title
     FROM admin_audit_event a
     LEFT JOIN content_entry e ON e.id = a.entry_id
     LEFT JOIN content_revision r ON r.id = COALESCE(e.draft_revision_id, e.published_revision_id)

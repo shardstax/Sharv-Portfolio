@@ -31,6 +31,7 @@ import * as media from './services/media';
 import * as misc from './services/misc';
 import * as ai from './services/ai';
 import * as insights from './services/insights';
+import * as lab from './services/lab';
 
 type Ctx = {
   request: Request;
@@ -76,6 +77,7 @@ function requireObject(value: unknown, field: string) {
 route('GET', 'health', 'public', async () => json({ status: 'ok' }));
 route('GET', 'public/profile', 'public', async () => json(await content.publishedProfile()));
 route('GET', 'public/site-config', 'public', async () => json(await content.publishedSiteConfig()));
+route('GET', 'public/lab', 'public', async () => json(await lab.publishedLab()));
 route('GET', 'public/projects', 'public', async () => json(await projects.publishedProjects()));
 route('GET', 'public/projects/:slug', 'public', async ({ params }) =>
   json(await projects.publishedProject(params[0])),
@@ -176,6 +178,17 @@ route('PUT', 'admin/site-config', 'owner', async ({ request, owner }) => {
 });
 route('POST', 'admin/site-config/publish', 'owner', async ({ request, owner }) =>
   json(await content.publishSiteConfig(versionOf((await body(request)).version), owner().email)),
+);
+route('GET', 'admin/lab', 'owner', async () => json(await lab.labDraft()));
+route('PUT', 'admin/lab', 'owner', async ({ request, owner }) => {
+  const b = await body(request);
+  return json(await lab.saveLab(requireObject(b?.lab, 'lab'), versionOf(b?.version), owner().email));
+});
+route('POST', 'admin/lab/publish', 'owner', async ({ request, owner }) =>
+  json(await lab.publishLab(versionOf((await body(request))?.version), owner().email)),
+);
+route('POST', 'admin/lab/depth-map', 'owner', async ({ request, owner }) =>
+  json(await ai.createDepthMap(await body(request), owner().email), 201),
 );
 
 // ---------------------------------------------------------------- studio: projects & blueprints
