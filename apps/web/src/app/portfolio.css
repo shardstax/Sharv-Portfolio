@@ -1,0 +1,16 @@
+/* Motion toggle in the public footer. */
+.portfolio-quiet {
+  cursor: pointer;
+  padding: 8px;
+  border: 1px solid transparent;
+  color: var(--muted);
+  background: none;
+}
+.portfolio-quiet:hover,
+.portfolio-quiet[aria-pressed='true'] {
+  color: var(--signal);
+  border-color: var(--border);
+}
+html[data-quiet-motion='true'] {
+  scroll-behavior: auto;
+}

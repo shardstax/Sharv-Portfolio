@@ -1,8 +1,6 @@
 $ErrorActionPreference = 'Stop'
-# Run from the repository root in an interactive terminal.
-docker compose build api
-if ($LASTEXITCODE -ne 0) { throw "API build failed" }
-docker compose up -d --wait db
-if ($LASTEXITCODE -ne 0) { throw "Database startup failed" }
-docker compose run --rm --no-deps api --server.port=0 --portfolio.bootstrap=true
+# Run from the repository root in an interactive terminal. For production, set COMPOSE_FILE=compose.prod.yml.
+docker compose up -d --build --wait web
+if ($LASTEXITCODE -ne 0) { throw "Web startup failed" }
+docker compose exec web node scripts/owner.mjs create
 if ($LASTEXITCODE -ne 0) { throw "Owner bootstrap failed" }

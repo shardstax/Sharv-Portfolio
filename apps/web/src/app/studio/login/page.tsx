@@ -1,2 +1,19 @@
+import Link from 'next/link';
 import { LoginForm } from '@/components/studio';
-export default function Login(){return <main className="studio-shell"><div className="studio-card login-card"><p className="eyebrow">NOIR / SIGNAL</p><h1>Studio<span>.</span></h1><p className="studio-muted">Sign in to manage your portfolio.</p><LoginForm/></div></main>}
+
+export default function Login() {
+  return (
+    <main className="studio-login">
+      <div>
+        <div className="studio-card login-card">
+          <h1>Sign in to Studio</h1>
+          <p className="studio-muted">Manage your portfolio content.</p>
+          <LoginForm />
+        </div>
+        <Link href="/" className="login-back">
+          ← Back to the site
+        </Link>
+      </div>
+    </main>
+  );
+}

@@ -13,19 +13,42 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
-  api:
-    build: ./services/api
+  # One-shot: media written by earlier deployments may belong to another user; the web app runs as uid 1000.
+  media-permissions:
+    image: alpine:3.20
+    command: ["sh", "-c", "chown -R 1000:1000 /data/media"]
+    volumes:
+      - portfolio_media:/data/media
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile.prod
     restart: unless-stopped
     environment:
-      DATABASE_URL: jdbc:postgresql://db:5432/portfolio
+      DATABASE_URL: postgres://db:5432/portfolio
       DATABASE_USER: portfolio
       DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
       SESSION_COOKIE_SECURE: "true"
       MEDIA_STORAGE_DIR: /data/media
+      NODE_OPTIONS: --max-old-space-size=${WEB_HEAP_MB:-256}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_IMAGE_MODEL: ${OPENAI_IMAGE_MODEL:-gpt-image-2}
+      OPENAI_IMAGE_QUALITY: ${OPENAI_IMAGE_QUALITY:-medium}
+      OPENAI_ANALYSIS_MODEL: ${OPENAI_ANALYSIS_MODEL:-gpt-5.5}
+      OPENAI_ASK_MODEL: ${OPENAI_ASK_MODEL:-gpt-5.4-mini}
+      ASK_ENABLED: ${ASK_ENABLED:-true}
+      ASK_DAILY_LIMIT: ${ASK_DAILY_LIMIT:-200}
+      # Optional e-mail alert for contact-form messages (https://resend.com). Messages always reach Studio → Messages.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      CONTACT_NOTIFY_TO: ${CONTACT_NOTIFY_TO:-}
+      CONTACT_NOTIFY_FROM: ${CONTACT_NOTIFY_FROM:-}
+      # Optional: secret mixed into the anonymous daily visitor id (defaults to the database password).
+      ANALYTICS_SALT: ${ANALYTICS_SALT:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
     volumes:
       - portfolio_media:/data/media
     healthcheck:
-      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8080/api/v1/health"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/v1/health"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -33,22 +56,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
-  web:
-    build:
-      context: ./apps/web
-      dockerfile: Dockerfile.prod
-    restart: unless-stopped
-    environment:
-      API_INTERNAL_URL: http://api:8080
-    healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 30s
-    depends_on:
-      api:
-        condition: service_healthy
+      media-permissions:
+        condition: service_completed_successfully
   caddy:
     image: caddy:2.10.2@sha256:c3d7ee5d2b11f9dc54f947f68a734c84e9c9666c92c88a7f30b9cba5da182adb
     restart: unless-stopped

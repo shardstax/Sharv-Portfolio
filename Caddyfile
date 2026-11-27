@@ -7,12 +7,8 @@
         X-Frame-Options "DENY"
         -Server
     }
-    handle /api/v1/* {
-        reverse_proxy api:8080 {
-            header_up X-Forwarded-For {remote_host}
-        }
-    }
-    handle {
-        reverse_proxy web:3000
+    # One app serves pages and /api/v1. The real client address is passed on for rate limiting.
+    reverse_proxy web:3000 {
+        header_up X-Forwarded-For {remote_host}
     }
 }
