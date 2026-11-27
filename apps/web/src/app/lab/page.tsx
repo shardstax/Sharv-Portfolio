@@ -1,0 +1,28 @@
+import type { Metadata } from 'next';
+import { JetBrains_Mono, Space_Grotesk } from 'next/font/google';
+import { notFound } from 'next/navigation';
+import { LabExperience } from '@/components/lab/lab-experience';
+import { getLabData } from '@/lib/content';
+import './lab.css';
+
+const display = Space_Grotesk({ subsets: ['latin'], variable: '--lab-display', display: 'swap' });
+const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--lab-mono', display: 'swap' });
+
+export const metadata: Metadata = {
+  title: 'Lab',
+  description: 'An interactive portrait of the work and the person behind it.',
+};
+
+export default async function LabPage() {
+  const data = await getLabData();
+  if (!data) notFound();
+  return (
+    <LabExperience
+      lab={data.lab}
+      name={data.profile.name}
+      role={data.profile.role}
+      fonts={`${display.variable} ${mono.variable}`}
+      displayFamily={display.style.fontFamily}
+    />
+  );
+}

@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { contentSections, sectionFrame } from '../src/components/lab/lab-store.ts';
+import { measureForeground } from '../src/components/lab/scenes/portrait-depth.ts';
+
+test('Lab navigation follows published order and copy, including when the portrait precedes the hero', () => {
+  const settings = {
+    sections: [
+      { key: 'hero', enabled: true, order: 30 },
+      { key: 'boot', enabled: true, order: 0 },
+      { key: 'work', enabled: true, order: 40 },
+      { key: 'portrait', enabled: true, order: 10 },
+      { key: 'skills', enabled: false, order: 20 },
+    ],
+    copy: { workTitle: 'Recent builds' },
+  };
+  assert.deepEqual(contentSections(settings), [
+    { key: 'portrait', title: 'Portrait' },
+    { key: 'hero', title: 'Hero' },
+    { key: 'work', title: 'Recent builds' },
+  ]);
+  assert.equal(settings.sections[0].key, 'hero');
+  settings.sections[3].enabled = false;
+  assert.deepEqual(
+    contentSections(settings).map((section) => section.key),
+    ['hero', 'work'],
+  );
+});
+
+test('scroll coverage continuously hands the shared cloud to the adjacent section', () => {
+  for (const entering of [0, 0.25, 0.5, 0.75, 1]) {
+    const boundary = 800 * (1 - entering);
+    assert.equal(sectionFrame(boundary - 1000, 1000, 800).coverage, 1 - entering);
+    assert.equal(sectionFrame(boundary, 1200, 800).coverage, entering);
+  }
+  assert.equal(sectionFrame(800, 1000, 800).progress, 0);
+  assert.equal(sectionFrame(-1000, 1000, 800).progress, 1);
+  assert.equal(sectionFrame(1650, 1000, 800).nearby, false);
+  assert.equal(sectionFrame(-1850, 1000, 800).nearby, false);
+});
+
+test('portrait depth stretches a narrow foreground range while rejecting background and outliers', () => {
+  const front = new Uint8ClampedArray(400 * 4),
+    depth = new Uint8ClampedArray(front.length);
+  for (let i = 0; i < 400; i++) {
+    const x = i % 20,
+      y = Math.floor(i / 20);
+    const foreground = x >= 5 && x < 15 && y >= 5 && y < 15;
+    const shade = x < 10 ? 121 : 127;
+    front.set(foreground ? [110, 110, 110, 255] : [5, 5, 5, 255], i * 4);
+    depth.set(foreground ? [shade, shade, shade, 255] : [0, 0, 0, 255], i * 4);
+  }
+  front.set([255, 255, 255, 0], 0);
+  depth.set([255, 255, 255, 255], (5 * 20 + 5) * 4);
+  depth.set([0, 0, 0, 255], (14 * 20 + 14) * 4);
+  const result = measureForeground(front, 20, depth);
+  assert.equal(result.foreground.length, 100);
+  assert.deepEqual([result.left, result.right, result.top, result.bottom], [5, 14, 5, 14]);
+  assert.equal(result.lo, 121);
+  assert.equal(result.hi, 127);
+  depth.fill(100);
+  const flat = measureForeground(front, 20, depth);
+  assert.equal(flat.hi, flat.lo);
+  assert.equal(measureForeground(new Uint8ClampedArray(16), 2).foreground.length, 0);
+});

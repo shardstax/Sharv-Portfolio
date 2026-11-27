@@ -1,0 +1,99 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Bloom, ChromaticAberration, EffectComposer, Noise, Vignette } from '@react-three/postprocessing';
+import { BlendFunction, type ChromaticAberrationEffect } from 'postprocessing';
+import { HalfFloatType, UnsignedByteType } from 'three';
+import { type LabStore } from './lab-store';
+import { quality } from './quality';
+import { IdentityParticles, type IdentityProps } from './scenes/identity-particles';
+import { LightRibbons } from './scenes/light-ribbons';
+
+function FrameEvents({
+  store,
+  onReady,
+  onFailure,
+}: {
+  store: LabStore;
+  onReady: () => void;
+  onFailure: () => void;
+}) {
+  const { gl, invalidate } = useThree();
+  const ready = useRef(false);
+  useEffect(() => {
+    const canvas = gl.domElement;
+    const lost = (e: Event) => {
+      e.preventDefault();
+      onFailure();
+    };
+    canvas.addEventListener('webglcontextlost', lost);
+    store.update({ invalidate });
+    invalidate();
+    return () => {
+      canvas.removeEventListener('webglcontextlost', lost);
+      store.update({ invalidate: null });
+    };
+  }, [gl, invalidate, store, onFailure]);
+  useFrame(() => {
+    if (!ready.current && gl.info.render.frame > 0) {
+      ready.current = true;
+      onReady();
+    }
+    if (!ready.current) invalidate();
+    if (!store.reduced && (store.sections.hero?.coverage || store.sections.portrait?.coverage)) invalidate();
+  }, 2);
+  return null;
+}
+
+function Optics({ store }: { store: LabStore }) {
+  const settings = quality[store.tier];
+  const gl = useThree((state) => state.gl);
+  const frameBufferType = gl.extensions.has('EXT_color_buffer_float') ? HalfFloatType : UnsignedByteType;
+  const aberration = useRef<ChromaticAberrationEffect>(null);
+  useFrame(() => {
+    if (!aberration.current) return;
+    const speed =
+      Math.min(3, Math.abs(store.velocity)) * Math.exp(-(performance.now() - store.measuredAt) / 100);
+    aberration.current.offset.set(speed * 0.00032, speed * 0.00007);
+  });
+  return (
+    <EffectComposer multisampling={0} depthBuffer={false} frameBufferType={frameBufferType}>
+      <Bloom
+        intensity={settings.bloom}
+        luminanceThreshold={0.65}
+        luminanceSmoothing={0.25}
+        mipmapBlur
+        levels={store.tier === 'low' ? 3 : 5}
+      />
+      {settings.chromatic && !store.reduced && <ChromaticAberration ref={aberration} offset={[0, 0]} />}
+      {!store.reduced && <Noise opacity={0.018} blendFunction={BlendFunction.SOFT_LIGHT} />}
+      <Vignette offset={0.22} darkness={0.42} />
+    </EffectComposer>
+  );
+}
+
+export default function LabCanvas({
+  secondary,
+  onReady,
+  ...props
+}: IdentityProps & { secondary: string; onReady: () => void }) {
+  const { store } = props;
+  return (
+    <div className="lab-canvas" aria-hidden="true">
+      <Canvas
+        frameloop="demand"
+        style={{ pointerEvents: 'none' }}
+        dpr={[1, quality[store.tier].dpr]}
+        camera={{ position: [0, 0, 8], fov: 40, near: 0.1, far: 40 }}
+        gl={{ alpha: false, antialias: false, powerPreference: 'high-performance' }}
+      >
+        <color attach="background" args={['#05060a']} />
+        <FrameEvents store={store} onReady={onReady} onFailure={props.onFailure} />
+        <LightRibbons store={store} primary={props.accent} secondary={secondary} />
+        <IdentityParticles {...props} />
+        <Optics store={store} />
+      </Canvas>
+    </div>
+  );
+}
