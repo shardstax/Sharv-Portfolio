@@ -70,6 +70,13 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const section = z.object({heading: requiredText(120), body: requiredText(5000)});
 const galleryImage = z.object({id: requiredUuid, alt: requiredText(250)});
 
+// Architecture deep-dive on a case study: problem → constraints → design → trade-offs → results.
+const tradeoff = z.object({decision: requiredText(160), why: requiredText(600), cost: text({max: 400})});
+const deepDive = z.object({
+  problem: text({max: 1500}), constraints: list(requiredText(200), 8), design: text({max: 3000}),
+  tradeoffs: list(tradeoff, 8), results: list(requiredText(200), 8),
+}).transform(d => (d.problem?.trim() || d.constraints.length || d.design?.trim() || d.tradeoffs.length || d.results.length ? d : null));
+
 export const projectSchema = z.object({
   slug: requiredText(100, {pattern: SLUG}), title: requiredText(120), summary: requiredText(500),
   tags: list(requiredText(40), 20, {required: true}), sourceUrl: text({max: 500, https: true}), liveUrl: text({max: 500, https: true}),
@@ -78,6 +85,7 @@ export const projectSchema = z.object({
   sections: list(section, 20, {required: true}), featured: bool, sortOrder: int(0, 10000),
   coverMediaId: optionalUuid, coverAlt: text({max: 250}),
   skillIds: list(requiredUuid, 50), gallery: list(galleryImage, 12),
+  deepDive: z.preprocess(v => (v === undefined ? null : v), deepDive.nullable()).transform(d => d ?? null),
 }).superRefine((p, ctx) => {
   if (p.art === null) ctx.addIssue({code: 'custom', path: ['art'], message: 'must not be null'});
   if (p.coverMediaId && (!p.coverAlt || blank(p.coverAlt))) ctx.addIssue({code: 'custom', path: ['validCover'], message: 'Cover image requires alt text'});
@@ -116,6 +124,8 @@ export const siteConfigSchema = z.object({
   theme: z.object({preset: requiredText(20, {pattern: /^noir-signal$/}), accent: requiredText(7, {pattern: /^#[0-9A-Fa-f]{6}$/}), heroMotifEnabled: bool}),
   sections: list(z.object({key: z.enum(SECTION_KEYS, {message: `must match "${SECTION_KEYS.join('|')}"`}), order: anyInt, enabled: bool, showInNav: bool, label: requiredText(40)}), 8, {required: true, min: 8}),
   featuredProjectsLimit: int(0, 12),
+  bookingUrl: text({max: 500, https: true}),
+  contactForm: z.preprocess(v => (v === undefined || v === null ? true : v), z.boolean({message: 'must be a boolean'})),
   projectLineup: list(z.object({slug: requiredText(100, {pattern: SLUG}), featured: bool}), 200),
   copy: z.preprocess(v => (v === undefined || v === null ? {} : v), z.object({
     workTitle: text({max: 120}), experienceTitle: text({max: 120}), skillsTitle: text({max: 120}), aboutTitle: text({max: 120}),

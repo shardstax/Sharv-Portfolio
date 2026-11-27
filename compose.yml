@@ -29,6 +29,12 @@ services:
       OPENAI_ASK_MODEL: ${OPENAI_ASK_MODEL:-gpt-5.4-mini}
       ASK_ENABLED: ${ASK_ENABLED:-true}
       ASK_DAILY_LIMIT: ${ASK_DAILY_LIMIT:-200}
+      # Optional e-mail alert for contact-form messages (https://resend.com). Messages always reach Studio → Messages.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      CONTACT_NOTIFY_TO: ${CONTACT_NOTIFY_TO:-}
+      CONTACT_NOTIFY_FROM: ${CONTACT_NOTIFY_FROM:-}
+      # Optional: secret mixed into the anonymous daily visitor id (defaults to the database password).
+      ANALYTICS_SALT: ${ANALYTICS_SALT:-}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
     volumes:
       - ./data/media:/data/media

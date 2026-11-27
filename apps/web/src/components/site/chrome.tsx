@@ -6,15 +6,19 @@ import {resolveBlueprint, type ResolvedBlueprint} from '@/lib/blueprint';
 import {QuietMotion} from '@/components/quiet-motion';
 import {SiteNav} from './site-nav';
 import {SiteMotion} from './site-motion';
+import {Preloader} from './preloader';
 import {SmoothScroll} from './smooth-scroll';
 import {BlueprintDiagram} from './blueprint-diagram';
 import {CommandPalette, type PaletteItem} from './command-palette';
 import {SummaryView, type SummaryData} from './summary-view';
 import {AskDialog} from './ask-box';
+import {Analytics} from './analytics';
 import {askEnabled} from '@/server/services/ai';
 import {ArrowRight, ArrowUpRight, Check, GitHub, SocialIcon} from './icons';
 
 export const media = (id: string) => '/api/v1/public/media/' + id;
+/** Stable address of the published resume; add ?download=1 to save it instead of opening it. */
+export const RESUME = '/resume';
 
 /** Navigation items for the public site. The relationship map now lives inside Skills. */
 export function siteNavigation(data: PortfolioData | null): [string, string][] {
@@ -44,7 +48,7 @@ function summaryData(data: PortfolioData): SummaryData {
     })),
     education: edu ? `${edu.credential}, ${edu.institution}` : null,
     email: data.contact.email,
-    resumeUrl: data.profile.resumeMediaId ? media(data.profile.resumeMediaId) : null,
+    resumeUrl: data.profile.resumeMediaId ? RESUME + '?download=1' : null,
     socials: data.contact.socials,
   };
 }
@@ -75,20 +79,22 @@ function paletteItems(data: PortfolioData): PaletteItem[] {
     {group: 'Actions', label: 'Copy email address', hint: data.contact.email, action: 'copy-email'},
     {group: 'Actions', label: 'Ask about my work', hint: 'Questions answered from this site', action: 'ask'},
     {group: 'Actions', label: 'Toggle light / dark theme', action: 'theme'},
-    ...(data.profile.resumeMediaId ? [{group: 'Actions', label: 'Download resume', hint: 'PDF', href: media(data.profile.resumeMediaId), external: true}] : []),
+    ...(data.profile.resumeMediaId ? [{group: 'Actions', label: 'Open resume', hint: 'PDF', href: RESUME, external: true}] : []),
   ];
   return [...actions, ...projects, ...sections, ...links];
 }
 
 export function SiteShell({data, children, className}: {data: PortfolioData | null; children: React.ReactNode; className?: string}) {
   const name = data?.profile.name ?? 'Portfolio';
-  const resume = data?.profile.resumeMediaId ? media(data.profile.resumeMediaId) : null;
+  const resume = data?.profile.resumeMediaId ? RESUME : null;
   return (
     <div className={'pf ' + (className ?? '')}>
       <div className="pf-backdrop" aria-hidden="true" />
       <SiteNav items={siteNavigation(data)} initials={data ? monogram(name) : 'P'} resumeUrl={resume} ask={!!data && askEnabled()} />
+      {data && <Preloader initials={monogram(name)} />}
       <SiteMotion />
       <SmoothScroll />
+      {data && <Analytics />}
       {data && <CommandPalette items={paletteItems(data)} email={data.contact.email} />}
       {data && <SummaryView data={summaryData(data)} />}
       {data && askEnabled() && <AskDialog suggestions={askSuggestions(data)} name={name} />}

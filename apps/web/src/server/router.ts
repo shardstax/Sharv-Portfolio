@@ -9,6 +9,7 @@ import * as sections from './services/sections';
 import * as media from './services/media';
 import * as misc from './services/misc';
 import * as ai from './services/ai';
+import * as insights from './services/insights';
 
 type Ctx = {request: Request; url: URL; params: string[]; session: Session | null; owner: () => {userId: string; email: string}};
 type Handler = (ctx: Ctx) => Promise<Response>;
@@ -50,7 +51,14 @@ route('GET', 'public/media/:id', 'public', async ({params}) => {
   return media.mediaFile(id, true);
 });
 route('GET', 'public/ask', 'public', async () => json({enabled: ai.askEnabled()}));
-route('POST', 'public/ask', 'public', async ({request}) => json(await ai.answerQuestion((await body(request)).question, clientIp(request))), false);
+route('POST', 'public/ask', 'public', async ({request}) => {
+  const b = await body(request);
+  const answer = await ai.answerQuestion(b.question, clientIp(request), b.history);
+  await insights.record(request, 'ask', {target: b.question});
+  return json(answer);
+}, false);
+route('POST', 'public/track', 'public', async ({request}) => { await insights.track(request, await body(request)); return noContent(); }, false);
+route('POST', 'public/contact', 'public', async ({request}) => { await insights.submitContact(request, await body(request)); return json({ok: true}); }, false);
 
 // ---------------------------------------------------------------- auth
 route('GET', 'auth/csrf', 'public', async ({request}) => {
@@ -94,6 +102,7 @@ route('PUT', 'admin/projects/:id', 'owner', async ({request, params, owner}) => 
 });
 route('GET', 'admin/projects/:id/blueprint', 'owner', async ({params}) => json(await ai.blueprintView(uuidParam(params[0]))));
 route('PUT', 'admin/projects/:id/blueprint', 'owner', async ({request, params, owner}) => json(await ai.saveBlueprintDraft(uuidParam(params[0]), await body(request), owner().email)));
+route('POST', 'admin/projects/:id/deep-dive/draft', 'owner', async ({params}) => json(await ai.draftDeepDive(uuidParam(params[0]))));
 route('POST', 'admin/projects/:id/blueprint/analyze', 'owner', async ({params, owner}) => json(await ai.analyzeBlueprint(uuidParam(params[0]), owner().email)));
 route('POST', 'admin/projects/:id/blueprint/:action', 'owner', async ({params, owner}) => json(await ai.blueprintAction(uuidParam(params[0]), params[1], owner().email)));
 route('POST', 'admin/projects/:id/:action', 'owner', async ({request, params, owner}) =>
@@ -131,6 +140,10 @@ route('GET', 'admin/revisions/:kind/:identifier', 'owner', async ({params}) => j
 route('POST', 'admin/revisions/:kind/:identifier/restore', 'owner', async ({request, params, owner}) => json(await misc.restoreRevision(params[0], params[1], await body(request), owner().email)));
 route('GET', 'admin/audit', 'owner', async ({url}) => json(await misc.auditEvents(intParam(url, 'page', 0))));
 route('GET', 'admin/cover-generation', 'owner', async () => json({enabled: ai.aiEnabled()}));
+route('GET', 'admin/analytics', 'owner', async ({url}) => json(await insights.summary(intParam(url, 'days', 30))));
+route('GET', 'admin/messages', 'owner', async ({url}) => json(await insights.messages(url.searchParams.get('box') ?? 'inbox', intParam(url, 'page', 0))));
+route('GET', 'admin/messages/unread', 'owner', async () => json({unread: await insights.unreadCount()}));
+route('POST', 'admin/messages/:id/:action', 'owner', async ({params}) => { await insights.messageAction(params[0], params[1]); return noContent(); });
 route('POST', 'admin/cover-generation', 'owner', async ({request}) => ai.generateCover(await body(request)));
 
 function match(method: string, segments: string[]) {

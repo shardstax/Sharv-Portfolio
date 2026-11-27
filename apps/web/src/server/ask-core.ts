@@ -38,5 +38,10 @@ export function cleanAnswer(raw: Record<string, unknown>, slugs: Set<string>) {
     if (kind !== 'project') slug = '';
     if (!seen.has(kind + slug + label) && sources.length < 4) { seen.add(kind + slug + label); sources.push({kind, slug, label}); }
   }
-  return {answered, answer: text || "I couldn't find that in the portfolio. Email is the best way to ask directly.", sources: answered ? sources : []};
+  const followUps: string[] = [];
+  for (const f of Array.isArray(raw.followUps) ? raw.followUps : []) {
+    const q = String(f ?? '').replace(/\s+/g, ' ').trim();
+    if (q.length >= 8 && q.length <= 90 && !followUps.some(x => x.toLowerCase() === q.toLowerCase()) && followUps.length < 3) followUps.push(q);
+  }
+  return {answered, answer: text || "I couldn't find that in the portfolio. Email is the best way to ask directly.", sources: answered ? sources : [], followUps};
 }

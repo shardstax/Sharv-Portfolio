@@ -3,13 +3,16 @@ import {getPublicPortfolioData} from '@/lib/content';
 import {SiteShell, ProjectCard} from '@/components/site/chrome';
 import {copyNode, copyText} from '@/lib/site-copy';
 import {ArrowLeft} from '@/components/site/icons';
+import {ProjectFilter} from '@/components/site/project-filter';
 
 export async function generateMetadata() {
   const data = await getPublicPortfolioData();
   return {title: 'Projects', ...(data?.config.canonicalOrigin ? {alternates: {canonical: '/projects'}} : {})};
 }
 
-export default async function Projects() {
+export default async function Projects({searchParams}: {searchParams: Promise<Record<string, string | string[] | undefined>>}) {
+  const params = await searchParams;
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v ?? '').slice(0, 60);
   const data = await getPublicPortfolioData();
   const projects = data?.projects ?? [];
   return (
@@ -22,7 +25,9 @@ export default async function Projects() {
           <p>{copyText(data?.config.copy, 'projectsIntro')}</p>
         </header>
         {data && projects.length
-          ? <div className="pf-showcase is-static"><div className="pf-pair pf-pair-grid">{projects.map((project, i) => <ProjectCard key={project.slug} project={project} index={i} data={data} priority={i === 0} />)}</div></div>
+          ? <ProjectFilter initialTag={one(params.tech)} initialQuery={one(params.q)} items={projects.map(p => ({tags: p.tags, text: [p.title, p.summary, ...p.tags, ...(p.highlights ?? [])].join(' ').toLowerCase()}))}>
+              {projects.map((project, i) => <ProjectCard key={project.slug} project={project} index={i} data={data} priority={i === 0} />)}
+            </ProjectFilter>
           : <p className="pf-muted">No projects have been published yet.</p>}
       </main>
     </SiteShell>

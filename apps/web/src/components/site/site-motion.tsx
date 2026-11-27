@@ -80,9 +80,8 @@ export function SiteMotion() {
   // The first-visit intro plays once; afterwards normal entrance animations apply.
   useEffect(() => {
     // Switching to "done" (rather than removing the flag) keeps elements in place without replaying any animation.
-    if (document.documentElement.dataset.intro !== '1') return;
-    const timer = setTimeout(() => { document.documentElement.dataset.intro = 'done'; }, 2600);
-    return () => clearTimeout(timer);
+    // The boot screen (preloader.tsx) now drives the intro: wait → play → done.
+    return undefined;
   }, []);
 
   return null;

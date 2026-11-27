@@ -5,6 +5,8 @@ import {getPublicPortfolioData} from '@/lib/content';
 import {codeLink, resolveBlueprint} from '@/lib/blueprint';
 import {SiteShell, ProjectVisual, media} from '@/components/site/chrome';
 import {CaseToc} from '@/components/site/interactive';
+import {DeepDiveChapter, hasDeepDive} from '@/components/site/deep-dive';
+import {JsonLd, projectSchema, siteOrigin} from '@/components/site/structured-data';
 import {ArrowLeft, ArrowRight, GitHub, ArrowUpRight} from '@/components/site/icons';
 
 type ProjectRouteProps = {params: Promise<{slug: string}>};
@@ -22,6 +24,7 @@ export async function generateMetadata({params}: ProjectRouteProps) {
     title: project.title,
     description: project.summary,
     openGraph: {
+      type: 'article',
       title: project.title,
       description: project.summary,
       ...(canonical && cover ? {images: [{url: media(cover), alt: project.coverAlt || project.title}]} : {}),
@@ -45,15 +48,19 @@ export default async function Project({params}: ProjectRouteProps) {
   const fromRepo = resolved.source === 'repository';
   const {blueprint} = resolved;
   const next = projects.length > 1 ? projects[(index + 1) % projects.length] : null;
+  const dive = hasDeepDive(project.deepDive) ? project.deepDive : null;
   const chapters = [
+    ...(dive ? [{id: 'deep-dive', heading: 'Architecture deep-dive'}] : []),
     ...(fromRepo ? [{id: 'how-it-works', heading: 'How it works'}] : []),
     ...(fromRepo && blueprint.decisions.length ? [{id: 'decisions', heading: 'Design decisions'}] : []),
     ...project.sections.map((section, i) => ({id: 'section-' + (i + 1), heading: section.heading})),
   ];
+  const origin = await siteOrigin(data);
   const nodeLabel = new Map(blueprint.nodes.map(node => [node.id, node.label]));
 
   return (
     <SiteShell data={data}>
+      <JsonLd data={projectSchema(data, project, origin)} />
       <main className="pf-shell pf-page pf-case" id="main-content">
         <Link href="/projects" className="pf-back pf-rise"><ArrowLeft size={15} /> All projects</Link>
 
@@ -69,7 +76,7 @@ export default async function Project({params}: ProjectRouteProps) {
               {next && <Link className="pf-btn" href={'/projects/' + next.slug}>Next project <ArrowRight size={15} /></Link>}
             </div>
           </div>
-          <div className="pf-case-visual pf-rise" style={{'--d': 3} as React.CSSProperties}>
+          <div id="case-diagram" className="pf-case-visual pf-rise" style={{'--d': 3} as React.CSSProperties}>
             <ProjectVisual project={project} resolved={resolved} priority interactive />
           </div>
         </header>
@@ -102,6 +109,7 @@ export default async function Project({params}: ProjectRouteProps) {
         <div className="pf-case-body">
           <aside className="pf-case-aside"><CaseToc sections={chapters} /></aside>
           <div className="pf-case-chapters">
+            {dive && <DeepDiveChapter dive={dive} hasDiagram />}
             {fromRepo && (
               <section id="how-it-works" className="pf-chapter" data-reveal>
                 <p className="pf-chapter-index" aria-hidden="true">Flow</p>

@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: {default: config?.siteTitle || siteName, template: `%s | ${siteName}`},
     description,
-    openGraph: {title: siteName, description},
+    openGraph: {type: 'profile', title: config?.siteTitle || siteName, description, siteName},
     twitter: {card: 'summary', title: siteName, description},
     ...(origin ? {metadataBase: new URL(origin)} : {}),
   };

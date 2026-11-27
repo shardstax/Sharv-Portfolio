@@ -4,13 +4,15 @@ import type {ReactNode} from 'react';
 import {getPublicPortfolioData} from '@/lib/content';
 import {resolveBlueprint} from '@/lib/blueprint';
 import {copyNode, copyText} from '@/lib/site-copy';
-import {SiteShell, ProjectCard, media} from '@/components/site/chrome';
+import {SiteShell, ProjectCard, media, RESUME} from '@/components/site/chrome';
 import {HeroTrace} from '@/components/site/hero-trace';
 import {ProjectShowcase} from '@/components/site/project-showcase';
 import {CopyEmail, SkillsExplorer} from '@/components/site/interactive';
 import {RoleDetails} from '@/components/site/role-details';
 import {SummaryButton} from '@/components/site/summary-button';
-import {ArrowDown, ArrowRight, ArrowUpRight, Download, Mail, MapPin, SocialIcon} from '@/components/site/icons';
+import {ContactForm} from '@/components/site/contact-form';
+import {JsonLd, homeSchema, siteOrigin} from '@/components/site/structured-data';
+import {ArrowDown, ArrowRight, ArrowUpRight, Calendar, Download, Mail, MapPin, SocialIcon} from '@/components/site/icons';
 
 export async function generateMetadata() {
   const data = await getPublicPortfolioData();
@@ -67,7 +69,7 @@ export default async function Home() {
   const enabled = (key: string) => sectionConfig.get(key)?.enabled ?? true;
   const label = (key: string, fallback: string) => sectionConfig.get(key)?.label || fallback;
   const order = (key: string, fallback: number) => sectionConfig.get(key)?.order ?? fallback;
-  const resume = profile.resumeMediaId ? media(profile.resumeMediaId) : null;
+  const resume = profile.resumeMediaId ? RESUME : null;
   const current = experience[0];
   const isCurrent = !!current && isCurrentRole(current.period);
   const firstEducation = education[0];
@@ -92,11 +94,15 @@ export default async function Home() {
     <section className="pf-section" id="work" key="work">
       <div className="pf-shell">
         <SectionHead index={index} label={label('work', 'Work')} title={copyNode(config.copy, 'workTitle')}
-          aside={<Link href="/projects" className="pf-link pf-link-muted">All projects <ArrowRight size={15} /></Link>} />
+          aside={<Link href="/projects" className="pf-btn pf-btn-sm pf-view-all-top">View all projects <ArrowRight size={15} /></Link>} />
         <p className="pf-section-note" data-reveal><span aria-hidden="true">◆</span> Diagrams marked <strong>from repo</strong> are generated from each project&rsquo;s source code.</p>
         <ProjectShowcase>
           {featured.map((project, i) => <ProjectCard key={project.slug} project={project} index={i} data={data} />)}
         </ProjectShowcase>
+        <Link href="/projects" className="pf-view-all" data-reveal>
+          <span><strong>View all projects</strong>{projects.length > featured.length ? `${projects.length} projects, filter by technology` : 'Browse and filter every project by technology'}</span>
+          <ArrowRight size={18} />
+        </Link>
       </div>
     </section>
   )});
@@ -190,28 +196,34 @@ export default async function Home() {
   if (enabled('contact')) blocks.push({key: 'contact', order: order('contact', 70), numbered: false, render: () => (
     <section className="pf-section pf-contact-section" id="contact" key="contact">
       <div className="pf-shell">
-        <div className="pf-contact pf-spot" data-reveal>
+        <div className={'pf-contact pf-spot' + (config.contactForm !== false ? ' has-form' : '')} data-reveal>
+          <div className="pf-contact-main">
           <p className="pf-label"><i className="pf-pulse" aria-hidden="true" />{label('contact', 'Contact')}</p>
           <h2>{copyNode(config.copy, 'contactTitle')}</h2>
           <p className="pf-contact-copy">{copyText(config.copy, 'contactText')}</p>
           <div className="pf-contact-actions">
-            <a className="pf-btn pf-btn-primary" href={'mailto:' + contact.email}><Mail size={16} /> Email me</a>
-            {resume && <a className="pf-btn" href={resume} download><Download size={16} /> Resume</a>}
+            <a className={'pf-btn' + (config.contactForm !== false ? '' : ' pf-btn-primary')} href={'mailto:' + contact.email}><Mail size={16} /> Email me</a>
+            {config.bookingUrl && <a className="pf-btn" href={config.bookingUrl} target="_blank" rel="noreferrer"><Calendar size={16} /> Book a call</a>}
+            {resume && <a className="pf-btn" href={resume + '?download=1'}><Download size={16} /> Resume</a>}
             {contact.socials.map(social => (
               <a key={social.url} className="pf-btn" href={social.url} target="_blank" rel="noreferrer"><SocialIcon label={social.label} /> {social.label}</a>
             ))}
           </div>
           <CopyEmail email={contact.email} className="pf-contact-email" />
+          </div>
+          {config.contactForm !== false && <ContactForm firstName={profile.name.split(' ')[0]} />}
         </div>
       </div>
     </section>
   )});
 
+  const origin = await siteOrigin(data);
   let number = 0;
   const ordered = blocks.sort((a, b) => a.order - b.order).map(block => block.render(block.numbered ? ++number : 0));
 
   return (
     <SiteShell data={data} className="pf-home">
+      <JsonLd data={homeSchema(data, origin)} />
       <main id="main-content">
         <section className="pf-hero" id="top">
           <HeroGrid />
@@ -228,7 +240,7 @@ export default async function Home() {
                 {enabled('work') && projects.length > 0 && <Link href={featured.length ? '#work' : '/projects'} className="pf-btn pf-btn-primary">View my work <ArrowDown size={16} /></Link>}
                 <SummaryButton />
                 <span className="pf-hero-socials">
-                  {resume && <a href={resume} download aria-label="Download resume" className="pf-icon-btn"><Download size={17} /></a>}
+                  {resume && <a href={resume + '?download=1'} aria-label="Download resume" className="pf-icon-btn"><Download size={17} /></a>}
                   {contact.socials.map(social => (
                     <a key={social.url} href={social.url} target="_blank" rel="noreferrer" aria-label={social.label} className="pf-icon-btn"><SocialIcon label={social.label} size={17} /></a>
                   ))}

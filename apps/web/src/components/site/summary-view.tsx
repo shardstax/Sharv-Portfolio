@@ -65,7 +65,7 @@ export function SummaryView({data}: {data: SummaryData}) {
         )}
         <div className="pf-summary-actions">
           <a className="pf-btn pf-btn-primary" href={'mailto:' + data.email}><Mail size={16} /> {data.email}</a>
-          {data.resumeUrl && <a className="pf-btn" href={data.resumeUrl} download><Download size={16} /> Resume</a>}
+          {data.resumeUrl && <a className="pf-btn" href={data.resumeUrl}><Download size={16} /> Resume</a>}
           {data.socials.map(s => <a key={s.url} className="pf-btn" href={s.url} target="_blank" rel="noreferrer"><SocialIcon label={s.label} /> {s.label}</a>)}
         </div>
         <footer className="pf-summary-foot">
