@@ -113,11 +113,6 @@ export const articleSchema = z.object({
 });
 
 const SECTION_KEYS = ['hero', 'work', 'experience', 'constellation', 'skills', 'about', 'journal', 'contact'] as const;
-const satellite = z.object({
-  beforeId: requiredUuid, beforeAlt: requiredText(250), afterId: requiredUuid, afterAlt: requiredText(250),
-  projectSlug: text({max: 100, pattern: /^(?:[a-z0-9]+(?:-[a-z0-9]+)*)?$/}), caption: text({max: 300}), credit: text({max: 160}),
-  sourceUrl: text({max: 500, https: true}),
-});
 export const siteConfigSchema = z.object({
   siteTitle: requiredText(120), siteDescription: requiredText(300),
   canonicalOrigin: text({max: 255, pattern: /^https:\/\/[A-Za-z0-9.-]+(?::[0-9]{1,5})?\/?$/}),
@@ -132,7 +127,6 @@ export const siteConfigSchema = z.object({
     journalTitle: text({max: 120}), contactTitle: text({max: 300}), contactText: text({max: 300}),
     projectsTitle: text({max: 120}), projectsIntro: text({max: 300}),
   })),
-  satelliteDemo: z.preprocess(v => (v === undefined ? null : v), satellite.nullable()),
 }).superRefine((c, ctx) => {
   if (c.canonicalOrigin && !validOrigin(c.canonicalOrigin)) ctx.addIssue({code: 'custom', path: ['validOrigin'], message: 'Canonical origin must be a valid HTTPS origin'});
   const keys = c.sections.map(s => s.key);

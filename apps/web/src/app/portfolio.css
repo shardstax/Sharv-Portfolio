@@ -86,20 +86,6 @@
 }
 .portfolio-hero-demo:hover { transform: translateY(-5px); box-shadow: 18px 23px 0 #05070487; border-color: var(--signal); }
 .portfolio-hero-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px 20px; }
-.satellite-demo h3 { margin: 0; padding: 14px 20px; font-size: 17px; font-weight: 680; }
-.satellite-images { position: relative; overflow: hidden; aspect-ratio: 1.6; background: #182018; cursor: ew-resize; touch-action: pan-y; user-select: none; }
-.satellite-images img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.satellite-images img:nth-child(2) { clip-path: inset(0 0 0 var(--satellite-split)); }
-.satellite-divider { position: absolute; left: var(--satellite-split); inset-block: 0; width: 2px; background: var(--signal); }
-.satellite-handle { position: absolute; inset-block-start: 50%; left: clamp(20px,var(--satellite-split),calc(100% - 20px)); translate: -50% -50%; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; color: #10100e; background: var(--signal); font-weight: 750; pointer-events: none; }
-.satellite-before, .satellite-after { position: absolute; top: 10px; padding: 4px 8px; color: #fff; background: #10100ed9; font: 11px/1.4 var(--mono); }
-.satellite-before { left: 10px; }
-.satellite-after { right: 10px; }
-.satellite-project { display: block; padding: 12px 20px; color: var(--signal); font-size: 13px; }
-.satellite-credit { padding: 11px 20px 15px; border-top: 1px solid #39412a; color: var(--muted); font-size: 12px; line-height: 1.5; }
-.satellite-credit p { margin: 0 0 4px; }
-.satellite-credit a { color: var(--signal); text-underline-offset: 3px; text-decoration: underline; }
-.satellite-standalone { max-width: 740px; display: grid; gap: 22px; }
 .portfolio-trace-controls {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

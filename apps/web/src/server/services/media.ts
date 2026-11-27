@@ -14,7 +14,7 @@ const root = () => resolve(process.env.MEDIA_STORAGE_DIR || './data/media');
 
 const ASSET_COLUMNS = sql`m.id, m.original_name, m.mime_type, m.size_bytes, m.width, m.height, m.alt_text, (m.deleted_at IS NOT NULL) AS deleted,
   (SELECT count(*) FROM content_revision r WHERE r.payload->>'coverMediaId' = m.id::text OR r.payload->>'resumeMediaId' = m.id::text
-    OR r.payload->>'portraitMediaId' = m.id::text OR r.payload#>>'{satelliteDemo,beforeId}' = m.id::text OR r.payload#>>'{satelliteDemo,afterId}' = m.id::text
+    OR r.payload->>'portraitMediaId' = m.id::text
     OR EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(r.payload->'gallery') = 'array' THEN r.payload->'gallery' ELSE '[]'::jsonb END) g WHERE g->>'id' = m.id::text)
     OR EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(r.payload->'attachments') = 'array' THEN r.payload->'attachments' ELSE '[]'::jsonb END) a WHERE a->>'id' = m.id::text)) AS usage_count`;
 
@@ -131,8 +131,6 @@ export async function isPublished(id: string) {
     OR (e.kind = 'PROFILE' AND (r.payload->>'resumeMediaId' = ${id} OR r.payload->>'portraitMediaId' = ${id})))) AS direct`;
   if (direct) return true;
   const config = await publishedSiteConfig();
-  const satellite = config.satelliteDemo;
-  if (satellite && (satellite.beforeId === id || satellite.afterId === id)) return true;
   if (!config.sections.some(s => s.key === 'journal' && s.enabled)) return false;
   const [{article}] = await sql`SELECT EXISTS (SELECT 1 FROM content_entry e JOIN content_revision r ON r.id = e.published_revision_id WHERE e.kind = 'ARTICLE' AND e.deleted_at IS NULL AND (
     r.payload->>'coverMediaId' = ${id} OR EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(r.payload->'attachments') = 'array' THEN r.payload->'attachments' ELSE '[]'::jsonb END) a WHERE a->>'id' = ${id}))) AS article`;

@@ -92,11 +92,6 @@ export async function saveSiteConfig(input: unknown, expected: number, email: st
     const t = tx as unknown as Tx;
     const [row] = await tx`SELECT e.id, r.version FROM content_entry e JOIN content_revision r ON r.id = e.draft_revision_id WHERE e.kind = 'SITE_CONFIG' FOR UPDATE OF e`;
     if (row.version !== expected) fail(409);
-    const demo = config.satelliteDemo;
-    if (demo) {
-      const sizes = await tx`SELECT width, height FROM media_asset WHERE id IN (${demo.beforeId}, ${demo.afterId}) AND deleted_at IS NULL AND mime_type IN ${tx(IMAGE_TYPES)} ORDER BY id FOR UPDATE`;
-      if (sizes.length !== 2 || sizes[0].width !== sizes[1].width || sizes[0].height !== sizes[1].height) fail(400, 'Select two distinct images with matching dimensions');
-    }
     const actor = await actorId(t, email);
     await newRevision(t, row.id, expected + 1, config, actor);
     await audit(t, actor, 'SAVE_DRAFT', row.id);
