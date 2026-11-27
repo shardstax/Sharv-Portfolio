@@ -64,8 +64,14 @@ export async function restoreRevision(kind: string, identifier: string, body: {r
 
 export async function auditEvents(page: number) {
   if (page < 0 || page > 100000) fail(400);
-  return (await sql`SELECT id, action, entry_id, target_kind, target_id, created_at FROM admin_audit_event ORDER BY created_at DESC LIMIT 50 OFFSET ${page * 50}`)
-    .map(r => ({id: r.id, action: r.action, entryId: r.entry_id ?? null, targetKind: r.target_kind ?? null, targetId: r.target_id ?? null, createdAt: (r.created_at as Date).toISOString()}));
+  // Name each event after the item it touched (its draft or published title), so the log says which project changed.
+  return (await sql`SELECT a.id, a.action, a.entry_id, a.target_kind, a.target_id, a.created_at,
+      COALESCE(r.payload->>'title', r.payload->>'name') AS entry_title
+    FROM admin_audit_event a
+    LEFT JOIN content_entry e ON e.id = a.entry_id
+    LEFT JOIN content_revision r ON r.id = COALESCE(e.draft_revision_id, e.published_revision_id)
+    ORDER BY a.created_at DESC LIMIT 50 OFFSET ${page * 50}`)
+    .map(r => ({id: r.id, action: r.action, entryId: r.entry_id ?? null, entryTitle: r.entry_title ?? null, targetKind: r.target_kind ?? null, targetId: r.target_id ?? null, createdAt: (r.created_at as Date).toISOString()}));
 }
 
 // ---------------------------------------------------------------- journal

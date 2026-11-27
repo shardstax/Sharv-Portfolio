@@ -18,9 +18,12 @@ const optedOut = () => navigator.doNotTrack === '1' || (navigator as Navigator &
 export function Analytics() {
   const pathname = usePathname();
   const first = useRef(true);
+  const sentFor = useRef<string | null>(null);
 
   useEffect(() => {
-    if (optedOut()) return;
+    // Strict Mode (development) runs effects twice on mount; count each path once.
+    if (optedOut() || sentFor.current === pathname) return;
+    sentFor.current = pathname;
     send({kind: 'pageview', path: pathname, referrer: first.current ? document.referrer : ''});
     first.current = false;
   }, [pathname]);
