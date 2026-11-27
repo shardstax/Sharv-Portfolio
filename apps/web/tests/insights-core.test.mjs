@@ -91,11 +91,11 @@ test('ask answers carry at most three clean follow-up questions', () => {
   const a = cleanAnswer(
     {
       answered: true,
-      answer: 'He built AirStay.',
+      answer: 'He built Sample App.',
       sources: [],
       followUps: [
-        'How does AirStay scale?',
-        'how does airstay scale?',
+        'How does Sample App scale?',
+        'how does sample app scale?',
         'Hi',
         'What stack does GeoSAR use?',
         'Where does he work now?',
@@ -105,7 +105,7 @@ test('ask answers carry at most three clean follow-up questions', () => {
     new Set(),
   );
   assert.deepEqual(a.followUps, [
-    'How does AirStay scale?',
+    'How does Sample App scale?',
     'What stack does GeoSAR use?',
     'Where does he work now?',
   ]);
