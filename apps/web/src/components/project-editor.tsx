@@ -11,7 +11,7 @@ import { AiCoverGenerator } from './ai-cover-generator';
 import { BlueprintPanel } from './blueprint-panel';
 import { DeepDiveEditor, cleanDeepDive } from './deep-dive-editor';
 import type { ProjectDetail } from '@/lib/types';
-type SkillOption = { id: string; name: string; categoryId: string };
+import { SkillPicker } from './skill-picker';
 type Draft = {
   id: string;
   project: ProjectDetail;
@@ -46,7 +46,6 @@ export function ProjectEditor() {
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('order');
-  const [skillOptions, setSkillOptions] = useState<SkillOption[]>([]);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploadAlt, setUploadAlt] = useState('');
   const [uploadTarget, setUploadTarget] = useState<'cover' | 'gallery'>('cover');
@@ -87,12 +86,6 @@ export function ProjectEditor() {
             .map((x) => x.trim())
             .filter(Boolean),
         }) !== JSON.stringify(selected.project)));
-  useEffect(() => {
-    fetch('/api/v1/public/skills', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : []))
-      .then((data: SkillOption[]) => setSkillOptions(data))
-      .catch(() => setMessage('Could not load published skills.'));
-  }, []);
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
       if (dirty) e.preventDefault();
@@ -458,43 +451,12 @@ export function ProjectEditor() {
                 <p className="studio-muted">
                   Order and homepage visibility are set in Settings → Project lineup.
                 </p>
-                <fieldset className="studio-relations">
-                  <legend>Connected skills</legend>
-                  <p className="studio-muted">
-                    Select published skills used by this project. These links power the constellation.
-                  </p>
-                  {skillOptions.map((skill) => (
-                    <label className="studio-check" key={skill.id}>
-                      <input
-                        type="checkbox"
-                        checked={(form.skillIds ?? []).includes(skill.id)}
-                        onChange={(e) =>
-                          setForm({
-                            ...form,
-                            skillIds: e.target.checked
-                              ? [...(form.skillIds ?? []), skill.id]
-                              : (form.skillIds ?? []).filter((id) => id !== skill.id),
-                          })
-                        }
-                      />
-                      {skill.name}
-                    </label>
-                  ))}
-                  {(form.skillIds ?? [])
-                    .filter((id) => !skillOptions.some((skill) => skill.id === id))
-                    .map((id) => (
-                      <button
-                        key={id}
-                        type="button"
-                        className="text-link"
-                        onClick={() =>
-                          setForm({ ...form, skillIds: (form.skillIds ?? []).filter((x) => x !== id) })
-                        }
-                      >
-                        Remove unavailable skill {id.slice(0, 8)}
-                      </button>
-                    ))}
-                </fieldset>
+                <SkillPicker
+                  legend="Connected skills"
+                  hint="Skills used by this project. These links power the constellation."
+                  value={form.skillIds ?? []}
+                  onChange={(skillIds) => setForm({ ...form, skillIds })}
+                />
                 <div className="studio-media">
                   <h2>Cover image</h2>
                   <CoverGenerator
