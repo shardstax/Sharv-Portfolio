@@ -1,7 +1,7 @@
 'use client';
 
-import {useEffect} from 'react';
-import {usePathname} from 'next/navigation';
+import { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 
 /**
  * Progressive motion for the public site.
@@ -16,36 +16,51 @@ export function SiteMotion() {
   useEffect(() => {
     const root = document.documentElement;
     const items = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]:not(.is-in)'));
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches || root.dataset.quietMotion === 'true';
+    const reduced =
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches || root.dataset.quietMotion === 'true';
     if (reduced || !('IntersectionObserver' in window)) {
-      items.forEach(item => item.classList.add('is-in'));
+      items.forEach((item) => item.classList.add('is-in'));
       return;
     }
     const fold = window.innerHeight * 0.95;
-    items.forEach(item => { if (item.getBoundingClientRect().top < fold) item.classList.add('is-in'); });
+    items.forEach((item) => {
+      if (item.getBoundingClientRect().top < fold) item.classList.add('is-in');
+    });
     root.classList.add('pf-js');
-    const observer = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        entry.target.classList.add('is-in');
-        observer.unobserve(entry.target);
-      }
-    }, {rootMargin: '0px 0px -6% 0px', threshold: 0.01});
-    items.filter(item => !item.classList.contains('is-in')).forEach(item => observer.observe(item));
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.classList.add('is-in');
+          observer.unobserve(entry.target);
+        }
+      },
+      { rootMargin: '0px 0px -6% 0px', threshold: 0.01 },
+    );
+    items.filter((item) => !item.classList.contains('is-in')).forEach((item) => observer.observe(item));
     // Sections that mount later (e.g. after a client fetch) must be revealed too.
     const watch = new MutationObserver(() => {
-      document.querySelectorAll<HTMLElement>('[data-reveal]:not(.is-in):not([data-observed])').forEach(item => {
-        item.dataset.observed = '';
-        observer.observe(item);
-      });
+      document
+        .querySelectorAll<HTMLElement>('[data-reveal]:not(.is-in):not([data-observed])')
+        .forEach((item) => {
+          item.dataset.observed = '';
+          observer.observe(item);
+        });
     });
-    items.forEach(item => { item.dataset.observed = ''; });
-    watch.observe(document.body, {childList: true, subtree: true});
+    items.forEach((item) => {
+      item.dataset.observed = '';
+    });
+    watch.observe(document.body, { childList: true, subtree: true });
     // Safety net: if someone jumps far down the page, show everything soon after.
-    const reveal = () => document.querySelectorAll('[data-reveal]').forEach(item => item.classList.add('is-in'));
+    const reveal = () =>
+      document.querySelectorAll('[data-reveal]').forEach((item) => item.classList.add('is-in'));
     const onHash = () => setTimeout(reveal, 900);
     window.addEventListener('hashchange', onHash);
-    return () => { observer.disconnect(); watch.disconnect(); window.removeEventListener('hashchange', onHash); };
+    return () => {
+      observer.disconnect();
+      watch.disconnect();
+      window.removeEventListener('hashchange', onHash);
+    };
   }, [pathname]);
 
   useEffect(() => {
@@ -72,9 +87,15 @@ export function SiteMotion() {
         hero.style.setProperty('--glow', inside ? '1' : '0');
       }
     };
-    const onMove = (event: PointerEvent) => { last = event; if (!frame) frame = requestAnimationFrame(apply); };
-    document.addEventListener('pointermove', onMove, {passive: true});
-    return () => { document.removeEventListener('pointermove', onMove); cancelAnimationFrame(frame); };
+    const onMove = (event: PointerEvent) => {
+      last = event;
+      if (!frame) frame = requestAnimationFrame(apply);
+    };
+    document.addEventListener('pointermove', onMove, { passive: true });
+    return () => {
+      document.removeEventListener('pointermove', onMove);
+      cancelAnimationFrame(frame);
+    };
   }, []);
 
   // The first-visit intro plays once; afterwards normal entrance animations apply.

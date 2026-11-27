@@ -1,10 +1,21 @@
 import assert from 'node:assert/strict';
-import {test} from 'node:test';
-import {allowEvent, checkContact, cleanPath, cleanTarget, deviceOf, isBot, referrerHost, visitorId} from '../src/server/analytics-core.ts';
-import {cleanAnswer} from '../src/server/ask-core.ts';
+import { test } from 'node:test';
+import {
+  allowEvent,
+  checkContact,
+  cleanPath,
+  cleanTarget,
+  deviceOf,
+  isBot,
+  referrerHost,
+  visitorId,
+} from '../src/server/analytics-core.ts';
+import { cleanAnswer } from '../src/server/ask-core.ts';
 
 test('visitor ids are anonymous and change every day', () => {
-  const day1 = new Date('2026-11-27T10:00:00Z'), day1later = new Date('2026-11-27T23:00:00Z'), day2 = new Date('2026-11-28T01:00:00Z');
+  const day1 = new Date('2026-11-27T10:00:00Z'),
+    day1later = new Date('2026-11-27T23:00:00Z'),
+    day2 = new Date('2026-11-28T01:00:00Z');
   const a = visitorId('s', '1.2.3.4', 'UA', day1);
   assert.equal(a, visitorId('s', '1.2.3.4', 'UA', day1later));
   assert.notEqual(a, visitorId('s', '1.2.3.4', 'UA', day2));
@@ -29,7 +40,10 @@ test('only safe, minimal data is kept', () => {
   assert.equal(cleanPath('/projects/air-stay?utm=x#top'), '/projects/air-stay');
   assert.equal(cleanPath('https://evil.test/'), '');
   assert.equal(cleanPath('/<script>'), '');
-  assert.equal(cleanTarget('outbound', 'https://github.com/me/repo?token=secret#x'), 'https://github.com/me/repo');
+  assert.equal(
+    cleanTarget('outbound', 'https://github.com/me/repo?token=secret#x'),
+    'https://github.com/me/repo',
+  );
   assert.equal(cleanTarget('outbound', 'mailto:someone@example.com'), 'mailto:');
   assert.equal(cleanTarget('outbound', 'javascript:alert(1)'), '');
   assert.equal(cleanTarget('ask', '  What   did he build? ').length, 'What did he build?'.length);
@@ -44,26 +58,56 @@ test('event limiter allows a burst, then refuses until the window passes', () =>
 });
 
 test('contact form: spam is detected quietly, people get clear errors', () => {
-  const good = {name: ' Asha  Rao ', email: 'asha@company.com', company: '', message: 'We have a backend role open.', elapsed: 8000};
-  assert.deepEqual(checkContact({...good, website: 'http://spam.test'}), {spam: true});
-  assert.deepEqual(checkContact({...good, elapsed: 900}), {spam: true});
-  assert.deepEqual(checkContact({...good, elapsed: undefined}), {spam: true});
+  const good = {
+    name: ' Asha  Rao ',
+    email: 'asha@company.com',
+    company: '',
+    message: 'We have a backend role open.',
+    elapsed: 8000,
+  };
+  assert.deepEqual(checkContact({ ...good, website: 'http://spam.test' }), { spam: true });
+  assert.deepEqual(checkContact({ ...good, elapsed: 900 }), { spam: true });
+  assert.deepEqual(checkContact({ ...good, elapsed: undefined }), { spam: true });
   const ok = checkContact(good);
   assert.equal(ok.spam, false);
   assert.deepEqual(ok.errors, {});
-  assert.deepEqual(ok.value, {name: 'Asha Rao', email: 'asha@company.com', company: null, message: 'We have a backend role open.'});
-  const bad = checkContact({name: '', email: 'nope', message: 'hi', elapsed: 8000});
+  assert.deepEqual(ok.value, {
+    name: 'Asha Rao',
+    email: 'asha@company.com',
+    company: null,
+    message: 'We have a backend role open.',
+  });
+  const bad = checkContact({ name: '', email: 'nope', message: 'hi', elapsed: 8000 });
   assert.deepEqual(Object.keys(bad.errors).sort(), ['email', 'message', 'name']);
   // Pressing Send at once on an empty form is a person, not a bot: they get the errors.
-  const quickEmpty = checkContact({name: '', email: '', message: '', elapsed: 300});
+  const quickEmpty = checkContact({ name: '', email: '', message: '', elapsed: 300 });
   assert.equal(quickEmpty.spam, false);
   assert.deepEqual(Object.keys(quickEmpty.errors).sort(), ['email', 'message', 'name']);
-  const links = checkContact({...good, message: 'see https://a.io https://b.io https://c.io https://d.io'});
+  const links = checkContact({ ...good, message: 'see https://a.io https://b.io https://c.io https://d.io' });
   assert.match(links.errors.message, /at most 3 links/);
 });
 
 test('ask answers carry at most three clean follow-up questions', () => {
-  const a = cleanAnswer({answered: true, answer: 'He built AirStay.', sources: [], followUps: ['How does AirStay scale?', 'how does airstay scale?', 'Hi', 'What stack does GeoSAR use?', 'Where does he work now?', 'One more question here?']}, new Set());
-  assert.deepEqual(a.followUps, ['How does AirStay scale?', 'What stack does GeoSAR use?', 'Where does he work now?']);
-  assert.deepEqual(cleanAnswer({answered: true, answer: 'x', sources: []}, new Set()).followUps, []);
+  const a = cleanAnswer(
+    {
+      answered: true,
+      answer: 'He built AirStay.',
+      sources: [],
+      followUps: [
+        'How does AirStay scale?',
+        'how does airstay scale?',
+        'Hi',
+        'What stack does GeoSAR use?',
+        'Where does he work now?',
+        'One more question here?',
+      ],
+    },
+    new Set(),
+  );
+  assert.deepEqual(a.followUps, [
+    'How does AirStay scale?',
+    'What stack does GeoSAR use?',
+    'Where does he work now?',
+  ]);
+  assert.deepEqual(cleanAnswer({ answered: true, answer: 'x', sources: [] }, new Set()).followUps, []);
 });

@@ -1,13 +1,12 @@
-# NOIR / SIGNAL ? UI preview
+# Sharv Dalal: portfolio
 
-UI-0 and UI-1: a Next.js public portfolio preview. No backend, authentication, CMS, publishing, or database is implemented yet.
+A personal portfolio with a private Studio for editing every part of it. One Next.js app serves the public site, the Studio (`/studio`) and the `/api/v1` backend, with PostgreSQL for data.
 
-```powershell
-cd apps/web
-npm install
-npm run dev
+```sh
+cp .env.example .env        # set DATABASE_PASSWORD (add OPENAI_API_KEY for the AI features)
+docker compose up --build   # site on http://localhost:3000, Studio on http://localhost:3000/studio
 ```
 
-Open http://localhost:3000. The frontend runs independently. `src/dev/preview-content.ts` contains temporary r?sum?-derived development fixtures behind `src/lib/content.ts`. Production deliberately returns an empty state until an API is integrated; the fixtures are not a CMS. Project artwork is abstract, not product screenshots. Journal and r?sum? are hidden.
+Setup, the folder map and day-to-day tasks are in [`StartHere.md`](StartHere.md).
 
-Checks: `npm run lint`, `npm run typecheck`, `npm run build`. See `docs/visual-review.md`. After visual approval, complete the Spring Boot/PostgreSQL foundation and original Milestone 1.
+Checks (from `apps/web`): `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.

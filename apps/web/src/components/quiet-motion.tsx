@@ -24,15 +24,26 @@ function getQuietMode() {
 
 export function QuietMotion() {
   const quiet = useSyncExternalStore(subscribe, getQuietMode, () => false);
-  useEffect(() => { document.documentElement.dataset.quietMotion = String(getQuietMode()); }, [quiet]);
+  useEffect(() => {
+    document.documentElement.dataset.quietMotion = String(getQuietMode());
+  }, [quiet]);
 
   return (
-    <button type="button" className="portfolio-quiet" aria-pressed={quiet} onClick={() => {
-      const next = String(!quiet);
-      document.documentElement.dataset.quietMotion = next;
-      try { localStorage.setItem(key, next); } catch { /* Keep the preference for this page. */ }
-      window.dispatchEvent(new Event(change));
-    }}>
+    <button
+      type="button"
+      className="portfolio-quiet"
+      aria-pressed={quiet}
+      onClick={() => {
+        const next = String(!quiet);
+        document.documentElement.dataset.quietMotion = next;
+        try {
+          localStorage.setItem(key, next);
+        } catch {
+          /* Keep the preference for this page. */
+        }
+        window.dispatchEvent(new Event(change));
+      }}
+    >
       <span aria-hidden="true">{quiet ? '◌' : '◉'}</span> {quiet ? 'Motion reduced' : 'Reduce motion'}
     </button>
   );

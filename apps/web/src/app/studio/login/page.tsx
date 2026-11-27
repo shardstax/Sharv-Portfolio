@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import {LoginForm} from '@/components/studio';
+import { LoginForm } from '@/components/studio';
 
 export default function Login() {
   return (
@@ -10,7 +10,9 @@ export default function Login() {
           <p className="studio-muted">Manage your portfolio content.</p>
           <LoginForm />
         </div>
-        <Link href="/" className="login-back">← Back to the site</Link>
+        <Link href="/" className="login-back">
+          ← Back to the site
+        </Link>
       </div>
     </main>
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import {useEffect, useSyncExternalStore} from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
 const KEY = 'pf-theme';
 type Theme = 'light' | 'dark';
@@ -19,11 +19,19 @@ export function setTheme(theme: Theme) {
   try {
     if (theme === systemTheme()) localStorage.removeItem(KEY);
     else localStorage.setItem(KEY, theme);
-  } catch { /* storage unavailable: keep for this page */ }
+  } catch {
+    /* storage unavailable: keep for this page */
+  }
   window.dispatchEvent(new Event('pf:theme'));
 }
 
-const saved = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
+const saved = () => {
+  try {
+    return localStorage.getItem(KEY);
+  } catch {
+    return null;
+  }
+};
 
 const subscribe = (callback: () => void) => {
   window.addEventListener('pf:theme', callback);
@@ -31,7 +39,11 @@ const subscribe = (callback: () => void) => {
 };
 
 export function ThemeToggle() {
-  const theme = useSyncExternalStore(subscribe, () => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'), () => 'dark');
+  const theme = useSyncExternalStore(
+    subscribe,
+    () => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'),
+    () => 'dark',
+  );
   const next: Theme = theme === 'light' ? 'dark' : 'light';
   // Follow the device live (e.g. Windows switching to dark in the evening) unless a choice was made.
   useEffect(() => {
@@ -45,11 +57,31 @@ export function ThemeToggle() {
     return () => query.removeEventListener('change', follow);
   }, []);
   return (
-    <button type="button" className="pf-theme" onClick={() => setTheme(next)} aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`}>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-        {theme === 'light'
-          ? <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
-          : <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>}
+    <button
+      type="button"
+      className="pf-theme"
+      onClick={() => setTheme(next)}
+      aria-label={`Switch to ${next} theme`}
+      title={`Switch to ${next} theme`}
+    >
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        aria-hidden="true"
+      >
+        {theme === 'light' ? (
+          <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
+        ) : (
+          <>
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+          </>
+        )}
       </svg>
     </button>
   );

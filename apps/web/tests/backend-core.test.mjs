@@ -1,31 +1,78 @@
 import assert from 'node:assert/strict';
-import {test} from 'node:test';
-import {blueprintSchema, parseRepo, sanitize, seedFiles, usable, useful, verified} from '../src/server/blueprint-core.ts';
-import {allowQuestion, cleanAnswer, newAskState, PER_VISITOR, WINDOW_MS} from '../src/server/ask-core.ts';
+import { test } from 'node:test';
+import {
+  blueprintSchema,
+  parseRepo,
+  sanitize,
+  seedFiles,
+  usable,
+  useful,
+  verified,
+} from '../src/server/blueprint-core.ts';
+import { allowQuestion, cleanAnswer, newAskState, PER_VISITOR, WINDOW_MS } from '../src/server/ask-core.ts';
 
-const sample = metrics => ({
+const sample = (metrics) => ({
   headline: 'Booking platform',
   nodes: [
-    {id: 'Booking API', label: 'Booking API', kind: 'service', detail: 'Handles bookings', path: 'src/Api.java'},
-    {id: 'db', label: 'PostgreSQL', kind: 'database', detail: 'Stores inventory', path: 'invented/Path.java'},
-    {id: 'db', label: 'Duplicate', kind: 'database', detail: '', path: ''},
-    {id: 'bus', label: 'Kafka', kind: 'not-a-kind', detail: 'Events', path: ''},
+    {
+      id: 'Booking API',
+      label: 'Booking API',
+      kind: 'service',
+      detail: 'Handles bookings',
+      path: 'src/Api.java',
+    },
+    {
+      id: 'db',
+      label: 'PostgreSQL',
+      kind: 'database',
+      detail: 'Stores inventory',
+      path: 'invented/Path.java',
+    },
+    { id: 'db', label: 'Duplicate', kind: 'database', detail: '', path: '' },
+    { id: 'bus', label: 'Kafka', kind: 'not-a-kind', detail: 'Events', path: '' },
   ],
-  edges: [{from: 'booking-api', to: 'db', label: 'locks rows'}, {from: 'booking-api', to: 'ghost', label: 'dangling'}, {from: 'db', to: 'db', label: 'self'}],
-  flow: {name: 'Booking a room', steps: [
-    {label: 'POST /bookings', node: 'booking-api', detail: 'Entry point', weight: 40, path: 'src/Api.java'},
-    {label: 'inventory.hold', node: 'missing-node', detail: 'Row lock', weight: 0, path: '../etc/passwd'},
-  ]},
-  decisions: [{question: 'Why row locks?', answer: 'Prevents double booking.', tradeoff: 'Contention', path: 'src/Api.java'}],
-  metrics, stack: ['Java', 'Java', 'PostgreSQL'],
+  edges: [
+    { from: 'booking-api', to: 'db', label: 'locks rows' },
+    { from: 'booking-api', to: 'ghost', label: 'dangling' },
+    { from: 'db', to: 'db', label: 'self' },
+  ],
+  flow: {
+    name: 'Booking a room',
+    steps: [
+      {
+        label: 'POST /bookings',
+        node: 'booking-api',
+        detail: 'Entry point',
+        weight: 40,
+        path: 'src/Api.java',
+      },
+      { label: 'inventory.hold', node: 'missing-node', detail: 'Row lock', weight: 0, path: '../etc/passwd' },
+    ],
+  },
+  decisions: [
+    {
+      question: 'Why row locks?',
+      answer: 'Prevents double booking.',
+      tradeoff: 'Contention',
+      path: 'src/Api.java',
+    },
+  ],
+  metrics,
+  stack: ['Java', 'Java', 'PostgreSQL'],
 });
 
 test('sanitize keeps only consistent repository facts', () => {
   const clean = sanitize(sample([]), new Set(['src/Api.java']), {});
-  assert.deepEqual(clean.nodes.map(n => n.id), ['booking-api', 'db', 'bus']);
+  assert.deepEqual(
+    clean.nodes.map((n) => n.id),
+    ['booking-api', 'db', 'bus'],
+  );
   assert.equal(clean.nodes[1].path, '', 'paths outside the repo tree are dropped');
   assert.equal(clean.nodes[2].kind, 'service');
-  assert.deepEqual(clean.edges.map(e => e.to), ['db']);
+  assert.deepEqual(
+    clean.edges.map((e) => e.to),
+    ['db'],
+  );
   assert.equal(clean.flow.steps[0].weight, 10);
   assert.equal(clean.flow.steps[1].weight, 1);
   assert.equal(clean.flow.steps[1].node, '');
@@ -36,24 +83,33 @@ test('sanitize keeps only consistent repository facts', () => {
 
 test('metrics must appear verbatim in the cited file', () => {
   const metrics = [
-    {label: 'p95 latency', value: '84 ms', path: 'bench/README.md'},
-    {label: 'Throughput', value: '9000 rps', path: 'bench/README.md'},
-    {label: 'Uptime', value: '99.99%', path: ''},
+    { label: 'p95 latency', value: '84 ms', path: 'bench/README.md' },
+    { label: 'Throughput', value: '9000 rps', path: 'bench/README.md' },
+    { label: 'Uptime', value: '99.99%', path: '' },
   ];
-  const clean = sanitize(sample(metrics), new Set(['bench/README.md', 'src/Api.java']), {'bench/README.md': 'Results\n| p95 |  84   ms |\n'});
-  assert.deepEqual(clean.metrics.map(m => m.value), ['84 ms']);
-  assert.equal(verified({label: 'x', value: 'fast', path: 'a'}, {a: 'fast'}), false, 'a metric needs a number');
+  const clean = sanitize(sample(metrics), new Set(['bench/README.md', 'src/Api.java']), {
+    'bench/README.md': 'Results\n| p95 |  84   ms |\n',
+  });
+  assert.deepEqual(
+    clean.metrics.map((m) => m.value),
+    ['84 ms'],
+  );
+  assert.equal(
+    verified({ label: 'x', value: 'fast', path: 'a' }, { a: 'fast' }),
+    false,
+    'a metric needs a number',
+  );
 });
 
 test('owner edits skip repository checks but still normalize', () => {
-  const clean = sanitize(sample([{label: 'Users', value: '1,200', path: ''}]), null, null);
+  const clean = sanitize(sample([{ label: 'Users', value: '1,200', path: '' }]), null, null);
   assert.equal(clean.metrics.length, 1);
   assert.equal(clean.nodes[1].path, 'invented/Path.java');
-  assert.equal(usable(sanitize({nodes: [], flow: {steps: []}}, null, null)), false);
+  assert.equal(usable(sanitize({ nodes: [], flow: { steps: [] } }, null, null)), false);
 });
 
 test('schema is strict everywhere', () => {
-  const walk = schema => {
+  const walk = (schema) => {
     if (schema.type === 'object') {
       assert.equal(schema.additionalProperties, false);
       assert.deepEqual(schema.required, Object.keys(schema.properties));
@@ -65,10 +121,20 @@ test('schema is strict everywhere', () => {
 });
 
 test('only public github.com repository URLs are accepted', () => {
-  assert.deepEqual(parseRepo('https://github.com/shardstax/Airstay'), {owner: 'shardstax', repo: 'Airstay'});
+  assert.deepEqual(parseRepo('https://github.com/shardstax/Airstay'), {
+    owner: 'shardstax',
+    repo: 'Airstay',
+  });
   assert.equal(parseRepo('https://github.com/a-b/c.d_e.git/').repo, 'c.d_e');
   assert.equal(parseRepo('https://www.github.com/org/repo/tree/main/src').repo, 'repo');
-  for (const bad of ['http://github.com/a/b', 'https://gitlab.com/a/b', 'https://github.com.evil.io/a/b', 'https://github.com/a', 'https://evil.io/github.com/a/b', null]) {
+  for (const bad of [
+    'http://github.com/a/b',
+    'https://gitlab.com/a/b',
+    'https://github.com.evil.io/a/b',
+    'https://github.com/a',
+    'https://evil.io/github.com/a/b',
+    null,
+  ]) {
     assert.equal(parseRepo(bad), null, String(bad));
   }
 });
@@ -78,8 +144,17 @@ test('descriptive files are picked and noise is skipped', () => {
   assert.equal(useful('web/package-lock.json'), false);
   assert.equal(useful('docs/logo.png'), false);
   assert.equal(useful('src/main/java/App.java'), true);
-  assert.deepEqual(seedFiles(['src/App.java', 'README.md', 'backend/pom.xml', 'web/package.json', '.github/workflows/ci.yml', 'a/b/c/d/e/package.json']),
-    ['README.md', 'backend/pom.xml', 'web/package.json', '.github/workflows/ci.yml']);
+  assert.deepEqual(
+    seedFiles([
+      'src/App.java',
+      'README.md',
+      'backend/pom.xml',
+      'web/package.json',
+      '.github/workflows/ci.yml',
+      'a/b/c/d/e/package.json',
+    ]),
+    ['README.md', 'backend/pom.xml', 'web/package.json', '.github/workflows/ci.yml'],
+  );
 });
 
 test('ask limits each visitor and the daily budget', () => {
@@ -94,13 +169,28 @@ test('ask limits each visitor and the daily budget', () => {
 });
 
 test('answers keep only honest sources', () => {
-  const answer = cleanAnswer({answered: true, answer: ' It uses row locks. ', sources: [
-    {kind: 'project', slug: 'air-stay', label: 'AirStay'}, {kind: 'project', slug: 'invented', label: 'Ghost'},
-    {kind: 'experience', slug: 'x', label: 'Engineer at Pinnove'}, {kind: 'project', slug: 'air-stay', label: 'AirStay'},
-  ]}, new Set(['air-stay']));
+  const answer = cleanAnswer(
+    {
+      answered: true,
+      answer: ' It uses row locks. ',
+      sources: [
+        { kind: 'project', slug: 'air-stay', label: 'AirStay' },
+        { kind: 'project', slug: 'invented', label: 'Ghost' },
+        { kind: 'experience', slug: 'x', label: 'Engineer at Pinnove' },
+        { kind: 'project', slug: 'air-stay', label: 'AirStay' },
+      ],
+    },
+    new Set(['air-stay']),
+  );
   assert.equal(answer.answer, 'It uses row locks.');
-  assert.deepEqual(answer.sources, [{kind: 'project', slug: 'air-stay', label: 'AirStay'}, {kind: 'experience', slug: '', label: 'Engineer at Pinnove'}]);
-  const unanswered = cleanAnswer({answered: false, answer: '', sources: [{kind: 'project', slug: 'air-stay', label: 'AirStay'}]}, new Set(['air-stay']));
+  assert.deepEqual(answer.sources, [
+    { kind: 'project', slug: 'air-stay', label: 'AirStay' },
+    { kind: 'experience', slug: '', label: 'Engineer at Pinnove' },
+  ]);
+  const unanswered = cleanAnswer(
+    { answered: false, answer: '', sources: [{ kind: 'project', slug: 'air-stay', label: 'AirStay' }] },
+    new Set(['air-stay']),
+  );
   assert.equal(unanswered.answered, false);
   assert.deepEqual(unanswered.sources, []);
   assert.match(unanswered.answer, /Email/);

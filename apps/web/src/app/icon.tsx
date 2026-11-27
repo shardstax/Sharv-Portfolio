@@ -1,10 +1,10 @@
-import {connection} from 'next/server';
-import {getPublicPortfolioData} from '@/lib/content';
-import {monogram} from '@/lib/navigation';
+import { connection } from 'next/server';
+import { getPublicPortfolioData } from '@/lib/content';
+import { monogram } from '@/lib/navigation';
 
 export const contentType = 'image/svg+xml';
 
-const escape = (text: string) => text.replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
+const escape = (text: string) => text.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 /** Browser-tab icon: the owner's initials on a dark tile, tinted with the site accent from Studio. */
 export default async function Icon() {
@@ -24,5 +24,7 @@ export default async function Icon() {
   <rect x="1" y="1" width="62" height="62" rx="14" fill="none" stroke="url(#edge)" stroke-width="2"/>
   <text x="32" y="33" text-anchor="middle" dominant-baseline="central" fill="url(#ink)" font-family="Geist, 'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="${size}" letter-spacing="-1">${initials}</text>
 </svg>`;
-  return new Response(svg, {headers: {'Content-Type': contentType, 'Cache-Control': 'public, max-age=300'}});
+  return new Response(svg, {
+    headers: { 'Content-Type': contentType, 'Cache-Control': 'public, max-age=300' },
+  });
 }

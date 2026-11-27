@@ -1,7 +1,11 @@
-import {StudioAnalytics} from '@/components/studio-analytics';
+import { StudioAnalytics } from '@/components/studio-analytics';
 
-export const metadata = {title: 'Analytics'};
+export const metadata = { title: 'Analytics' };
 
 export default function AnalyticsPage() {
-  return <main className="studio-shell"><StudioAnalytics /></main>;
+  return (
+    <main className="studio-shell">
+      <StudioAnalytics />
+    </main>
+  );
 }

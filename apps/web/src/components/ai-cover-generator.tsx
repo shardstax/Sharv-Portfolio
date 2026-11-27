@@ -11,7 +11,12 @@ const styles = [
   ['CONTOUR', 'Abstract contour illustration'],
 ] as const;
 
-export function AiCoverGenerator({ title, summary, disabled, onSave }: {
+export function AiCoverGenerator({
+  title,
+  summary,
+  disabled,
+  onSave,
+}: {
   title: string;
   summary: string;
   disabled: boolean;
@@ -31,12 +36,14 @@ export function AiCoverGenerator({ title, summary, disabled, onSave }: {
   useEffect(() => {
     const controller = new AbortController();
     fetch(endpoint, { cache: 'no-store', signal: controller.signal })
-      .then(async response => {
+      .then(async (response) => {
         if (!response.ok) return false;
         return ((await response.json()) as { enabled: boolean }).enabled;
       })
       .then(setAvailable)
-      .catch(() => { if (!controller.signal.aborted) setAvailable(false); });
+      .catch(() => {
+        if (!controller.signal.aborted) setAvailable(false);
+      });
     return () => controller.abort();
   }, []);
 
@@ -50,7 +57,8 @@ export function AiCoverGenerator({ title, summary, disabled, onSave }: {
     try {
       const response = await mutate(endpoint, 'POST', input);
       if (!response.ok) {
-        if (response.status === 429) throw new Error('The image provider limit was reached. Try again later.');
+        if (response.status === 429)
+          throw new Error('The image provider limit was reached. Try again later.');
         if (response.status === 409) throw new Error('A cover is already being generated.');
         throw new Error('Generation failed. Check the API key and model access before retrying.');
       }
@@ -86,24 +94,63 @@ export function AiCoverGenerator({ title, summary, disabled, onSave }: {
     <details className="studio-section-setting">
       <summary>Generate with AI</summary>
       {available === null && <p role="status">Checking image generation…</p>}
-      {available === false && <p className="studio-muted">Set the server’s OpenAI API key to enable AI illustration.</p>}
-      {available && <>
-        <p className="studio-muted">Each generation sends the title and summary to OpenAI and requests one paid illustration. Review it before attaching it to your draft.</p>
-        <label>Art direction
-          <select disabled={busy || disabled} value={style} onChange={event => setStyle(event.currentTarget.value as typeof style)}>
-            {styles.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
-          </select>
-        </label>
-        <button className="button outline" type="button" disabled={busy || disabled || !input.title || !input.summary} onClick={generate}>
-          {busy ? 'Working…' : file ? 'Generate another' : 'Generate one preview'}
-        </button>
-        {file && preview && <>
-          <div className="studio-media-preview"><Image src={preview} alt="Generated cover preview" fill sizes="500px" unoptimized /></div>
-          {source !== current && <p role="status">The project details or art direction changed. Generate a new preview to use it.</p>}
-          <label>AI cover image description<input value={alt} maxLength={250} onChange={event => setAlt(event.currentTarget.value)} /></label>
-          <button type="button" className="button primary" disabled={busy || disabled || !alt.trim() || source !== current} onClick={save}>Use AI cover</button>
-        </>}
-      </>}
+      {available === false && (
+        <p className="studio-muted">Set the server’s OpenAI API key to enable AI illustration.</p>
+      )}
+      {available && (
+        <>
+          <p className="studio-muted">
+            Each generation sends the title and summary to OpenAI and requests one paid illustration. Review
+            it before attaching it to your draft.
+          </p>
+          <label>
+            Art direction
+            <select
+              disabled={busy || disabled}
+              value={style}
+              onChange={(event) => setStyle(event.currentTarget.value as typeof style)}
+            >
+              {styles.map(([value, label]) => (
+                <option value={value} key={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            className="button outline"
+            type="button"
+            disabled={busy || disabled || !input.title || !input.summary}
+            onClick={generate}
+          >
+            {busy ? 'Working…' : file ? 'Generate another' : 'Generate one preview'}
+          </button>
+          {file && preview && (
+            <>
+              <div className="studio-media-preview">
+                <Image src={preview} alt="Generated cover preview" fill sizes="500px" unoptimized />
+              </div>
+              {source !== current && (
+                <p role="status">
+                  The project details or art direction changed. Generate a new preview to use it.
+                </p>
+              )}
+              <label>
+                AI cover image description
+                <input value={alt} maxLength={250} onChange={(event) => setAlt(event.currentTarget.value)} />
+              </label>
+              <button
+                type="button"
+                className="button primary"
+                disabled={busy || disabled || !alt.trim() || source !== current}
+                onClick={save}
+              >
+                Use AI cover
+              </button>
+            </>
+          )}
+        </>
+      )}
       {message && <p role="alert">{message}</p>}
     </details>
   );

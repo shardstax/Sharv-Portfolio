@@ -41,13 +41,17 @@ function draw(canvas: HTMLCanvasElement, template: Template, title: string, acce
   ctx.lineWidth = 2;
   for (const band of radarBands) ctx.stroke(new Path2D(band));
   ctx.fillStyle = accent;
-  ctx.globalAlpha = .65;
+  ctx.globalAlpha = 0.65;
   ctx.translate(variant * 15, 0);
   ctx.fill(new Path2D('M240 132 Q300 100 366 169 T495 224 Q461 273 396 240 T257 211 Z'));
   ctx.restore();
 }
 
-export function CoverGenerator({ title, disabled, onSave }: {
+export function CoverGenerator({
+  title,
+  disabled,
+  onSave,
+}: {
   title: string;
   disabled: boolean;
   onSave: (file: File, alt: string) => Promise<void>;
@@ -69,7 +73,7 @@ export function CoverGenerator({ title, disabled, onSave }: {
     setSaving(true);
     setError('');
     try {
-      const blob = await new Promise<Blob | null>(resolve => canvas.current!.toBlob(resolve, 'image/png'));
+      const blob = await new Promise<Blob | null>((resolve) => canvas.current!.toBlob(resolve, 'image/png'));
       if (!blob) throw new Error('Could not render the PNG.');
       const alt = (label.trim() || title || 'Project') + ' · ' + templateLabels[template] + ' illustration';
       await onSave(new File([blob], 'project-cover.png', { type: 'image/png' }), alt);
@@ -83,15 +87,45 @@ export function CoverGenerator({ title, disabled, onSave }: {
   return (
     <details className="studio-section-setting">
       <summary>Create an illustration</summary>
-      <label>Template<select value={template} onChange={event => setTemplate(event.currentTarget.value as Template)}>
-        <option value="stay">Availability grid</option><option value="geo">Radar contours</option>
-      </select></label>
-      <label>Illustration label<input value={label} placeholder={title || 'Project title'} maxLength={100} onChange={event => setLabel(event.currentTarget.value)} /></label>
-      <label>Illustration color<input type="color" value={accent} onChange={event => setAccent(event.currentTarget.value)} /></label>
-      <canvas ref={canvas} width={960} height={600} aria-label={templateLabels[template] + ' illustration preview'} style={{ width: '100%', height: 'auto' }} />
+      <label>
+        Template
+        <select value={template} onChange={(event) => setTemplate(event.currentTarget.value as Template)}>
+          <option value="stay">Availability grid</option>
+          <option value="geo">Radar contours</option>
+        </select>
+      </label>
+      <label>
+        Illustration label
+        <input
+          value={label}
+          placeholder={title || 'Project title'}
+          maxLength={100}
+          onChange={(event) => setLabel(event.currentTarget.value)}
+        />
+      </label>
+      <label>
+        Illustration color
+        <input type="color" value={accent} onChange={(event) => setAccent(event.currentTarget.value)} />
+      </label>
+      <canvas
+        ref={canvas}
+        width={960}
+        height={600}
+        aria-label={templateLabels[template] + ' illustration preview'}
+        style={{ width: '100%', height: 'auto' }}
+      />
       <div className="studio-actions">
-        <button type="button" className="button outline" disabled={disabled || saving} onClick={() => setVariant((variant + 1) % 5)}>Change pattern</button>
-        <button type="button" className="button primary" disabled={disabled || saving} onClick={save}>{saving ? 'Saving…' : 'Use as cover'}</button>
+        <button
+          type="button"
+          className="button outline"
+          disabled={disabled || saving}
+          onClick={() => setVariant((variant + 1) % 5)}
+        >
+          Change pattern
+        </button>
+        <button type="button" className="button primary" disabled={disabled || saving} onClick={save}>
+          {saving ? 'Saving…' : 'Use as cover'}
+        </button>
       </div>
       {error && <p role="alert">{error}</p>}
     </details>
