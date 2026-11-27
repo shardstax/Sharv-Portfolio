@@ -9,6 +9,7 @@ export function useLabScroll(
   reduced: boolean,
 ) {
   const [active, setActive] = useState<SectionKey | undefined>(sections[0]?.key);
+  const [activeRole, setActiveRole] = useState(-1);
   useEffect(() => {
     const container = root.current;
     if (!container) return;
@@ -17,6 +18,7 @@ export function useLabScroll(
       return el ? [{ key, el }] : [];
     });
     const coarse = matchMedia('(any-pointer: coarse)');
+    const roles = Array.from(container.querySelectorAll<HTMLElement>('[data-lab-role]'));
     let lenis: Lenis | null = null;
     const configure = () => {
       lenis?.destroy();
@@ -39,6 +41,7 @@ export function useLabScroll(
     let lastY = scrollY;
     let frame = 0;
     let current: SectionKey | undefined;
+    let currentRole = -1;
     const measure = () => {
       frame = 0;
       const h = Math.max(1, innerHeight);
@@ -51,9 +54,19 @@ export function useLabScroll(
       lastY = scrollY;
       let best = -1;
       let next = current;
+      let nearest = -1;
       for (const { key, el } of elements) {
         const rect = el.getBoundingClientRect();
         const section = store.measureSection(key, rect.top, rect.height, h);
+        if (key === 'skills' && section.coverage > 0) store.constellation.measure();
+        if (key === 'experience' && section.coverage > 0) {
+          roles.forEach((role, i) => {
+            const card = role.getBoundingClientRect();
+            store.roleOffsets[i] = (card.top + card.height / 2) / h - 0.5;
+            if (nearest < 0 || Math.abs(store.roleOffsets[i]) < Math.abs(store.roleOffsets[nearest]))
+              nearest = i;
+          });
+        }
         if (section.coverage > best) {
           best = section.coverage;
           next = key;
@@ -62,6 +75,10 @@ export function useLabScroll(
       if (next !== current) {
         current = next;
         setActive(next);
+      }
+      if (nearest !== currentRole) {
+        currentRole = nearest;
+        setActiveRole(nearest);
       }
       store.invalidate?.();
     };
@@ -89,7 +106,7 @@ export function useLabScroll(
       window.removeEventListener('resize', schedule);
     };
   }, [root, sections, store, reduced]);
-  return active;
+  return { active, activeRole };
 }
 
 export function useLabPointer(store: LabStore, enabled: boolean) {

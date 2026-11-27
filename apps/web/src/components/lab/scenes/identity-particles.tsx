@@ -82,6 +82,7 @@ export function IdentityParticles({
       uNameCount: { value: budget.name },
       uOpacity: { value: 0 },
       uDensity: { value: 1 },
+      uPhotoAspect: { value: 0 },
       uPush: { value: 0 },
     }),
     [accent, budget],
@@ -102,6 +103,7 @@ export function IdentityParticles({
     const nameWidth = Math.min(w * (1 - 2 * gutter), h * 0.21 * letters.aspect);
     u.uNameLayout.value.set((-0.5 + gutter) * w + nameWidth / 2, h * 0.11, nameWidth);
     const hasFace = cloud?.photo;
+    u.uPhotoAspect.value = cloud?.photo ? cloud.aspect : 0;
     const faceWidth = mobile ? w * 0.78 : w * (hasFace ? 0.44 : 0.6);
     const faceHeight = Math.min(h * (mobile ? 0.38 : 0.68), faceWidth / (cloud?.aspect ?? 1));
     const nameDensity = (((nameWidth / w) * size.width) / 1150) * Math.sqrt(24000 / budget.name);

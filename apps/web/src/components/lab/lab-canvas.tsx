@@ -9,6 +9,9 @@ import { type LabStore } from './lab-store';
 import { quality } from './quality';
 import { IdentityParticles, type IdentityProps } from './scenes/identity-particles';
 import { LightRibbons } from './scenes/light-ribbons';
+import type { Constellation } from './constellation';
+import { ExperienceBeam } from './scenes/experience-beam';
+import { SkillConstellation } from './scenes/skill-constellation';
 
 function FrameEvents({
   store,
@@ -76,8 +79,15 @@ function Optics({ store }: { store: LabStore }) {
 export default function LabCanvas({
   secondary,
   onReady,
+  roleCount,
+  constellation,
   ...props
-}: IdentityProps & { secondary: string; onReady: () => void }) {
+}: IdentityProps & {
+  secondary: string;
+  onReady: () => void;
+  roleCount: number;
+  constellation?: Constellation;
+}) {
   const { store } = props;
   return (
     <div className="lab-canvas" aria-hidden="true">
@@ -92,6 +102,17 @@ export default function LabCanvas({
         <FrameEvents store={store} onReady={onReady} onFailure={props.onFailure} />
         <LightRibbons store={store} primary={props.accent} secondary={secondary} />
         <IdentityParticles {...props} />
+        {roleCount > 0 && (
+          <ExperienceBeam store={store} count={roleCount} primary={props.accent} secondary={secondary} />
+        )}
+        {!!constellation?.stars.length && (
+          <SkillConstellation
+            store={store}
+            model={constellation}
+            primary={props.accent}
+            secondary={secondary}
+          />
+        )}
         <Optics store={store} />
       </Canvas>
     </div>

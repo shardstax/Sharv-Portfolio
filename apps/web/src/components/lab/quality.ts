@@ -1,9 +1,33 @@
 export type Tier = 'high' | 'medium' | 'low';
 
 export const quality = {
-  high: { name: 24000, portrait: 90000, dpr: 2, bloom: 0.42, chromatic: true },
-  medium: { name: 17000, portrait: 62000, dpr: 1.65, bloom: 0.32, chromatic: true },
-  low: { name: 9500, portrait: 40000, dpr: 1.25, bloom: 0.2, chromatic: false },
+  high: {
+    name: 24000,
+    portrait: 90000,
+    beamDust: 220,
+    gridSegments: 120,
+    dpr: 2,
+    bloom: 0.42,
+    chromatic: true,
+  },
+  medium: {
+    name: 17000,
+    portrait: 62000,
+    beamDust: 150,
+    gridSegments: 96,
+    dpr: 1.65,
+    bloom: 0.32,
+    chromatic: true,
+  },
+  low: {
+    name: 9500,
+    portrait: 40000,
+    beamDust: 72,
+    gridSegments: 64,
+    dpr: 1.25,
+    bloom: 0.2,
+    chromatic: false,
+  },
 } as const;
 
 export function detectTier(): Tier | null {

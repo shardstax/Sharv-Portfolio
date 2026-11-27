@@ -1,5 +1,6 @@
 import type { LabSettings } from '@/server/validation';
 import type { Tier } from './quality';
+import type { ProjectPoint } from './constellation';
 
 export type SectionKey = Exclude<LabSettings['sections'][number]['key'], 'boot'>;
 export type LabSection = { key: SectionKey; title: string };
@@ -27,12 +28,68 @@ export function sectionFrame(top: number, height: number, viewport: number): Sec
   };
 }
 
+type PaintConstellation = (project: ProjectPoint, width: number, height: number) => void;
+
+class ConstellationView {
+  private surface: HTMLDivElement | null = null;
+  bounds: DOMRect | null = null;
+  paint: PaintConstellation | null = null;
+  selected = -1;
+  yaw = 0;
+  pitch = 0;
+  private spinX = 0;
+  private spinY = 0;
+  private dragging = false;
+
+  bind(surface: HTMLDivElement | null, selected: number, paint: PaintConstellation | null) {
+    this.surface = surface;
+    this.selected = selected;
+    this.paint = paint;
+    this.measure();
+  }
+
+  measure() {
+    this.bounds = this.surface?.getBoundingClientRect() ?? null;
+  }
+
+  beginDrag() {
+    this.dragging = true;
+    this.spinX = this.spinY = 0;
+  }
+
+  dragBy(dx: number, dy: number, seconds: number) {
+    this.yaw += dx * 0.009;
+    this.pitch = clamp(this.pitch + dy * 0.007, -1.15, 1.15);
+    this.spinX = clamp((dx * 0.009) / seconds, -4, 4);
+    this.spinY = clamp((dy * 0.007) / seconds, -3, 3);
+  }
+
+  endDrag(keepMomentum: boolean) {
+    this.dragging = false;
+    if (!keepMomentum) this.spinX = this.spinY = 0;
+  }
+
+  advance(seconds: number) {
+    if (this.dragging) return false;
+    const idle = this.selected < 0 ? 0.067 : 0;
+    if (!idle && Math.abs(this.spinX) + Math.abs(this.spinY) < 0.01) return false;
+    this.yaw += (idle + this.spinX) * seconds;
+    this.pitch = clamp(this.pitch + this.spinY * seconds, -1.15, 1.15);
+    const decay = Math.exp(-4 * seconds);
+    this.spinX *= decay;
+    this.spinY *= decay;
+    return true;
+  }
+}
+
 export class LabStore {
   progress = 0;
   velocity = 0;
   measuredAt = 0;
   sections: Partial<Record<SectionKey, SectionFrame>> = {};
   pointer = { x: 0, y: 0, inside: false, pressed: false };
+  roleOffsets: number[] = [];
+  constellation = new ConstellationView();
   tier: Tier = 'low';
   reduced = true;
   booting = false;

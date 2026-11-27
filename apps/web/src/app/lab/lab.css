@@ -274,7 +274,8 @@
   right: var(--lab-content);
   bottom: 53%;
   font-size: clamp(46px, 10vw, 170px);
-  letter-spacing: -0.065em;
+  font-weight: 700;
+  letter-spacing: -0.04em;
   line-height: 0.91;
   overflow-wrap: anywhere;
 }
@@ -419,6 +420,284 @@
   font-weight: 500;
   letter-spacing: -0.055em;
   line-height: 1;
+}
+.lab .lab-section-title {
+  font-size: clamp(48px, 6.2vw, 110px);
+  line-height: 0.98;
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+.lab .lab-journey {
+  padding: 30svh var(--lab-content);
+  display: grid;
+  grid-template-columns: minmax(0, 0.83fr) minmax(0, 1fr);
+  gap: 7%;
+}
+.lab .lab-journey > h2 {
+  position: sticky;
+  top: 29svh;
+  align-self: start;
+}
+.lab .lab-role-stop {
+  min-height: 100svh;
+  padding-block: 12svh;
+  display: grid;
+  align-items: center;
+}
+.lab .lab-role-card {
+  min-width: 0;
+  padding: clamp(22px, 2.9vw, 52px);
+  border: 1px solid rgba(232, 236, 255, 0.14);
+  border-radius: 14px;
+  background:
+    linear-gradient(125deg, color-mix(in srgb, var(--lab-accent) 7%, transparent), transparent 54%),
+    rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 rgba(232, 236, 255, 0.06);
+  overflow-wrap: anywhere;
+}
+.lab .lab-role-card h3 {
+  margin: 18px 0 5px;
+  font-size: clamp(38px, 4.4vw, 76px);
+  font-weight: 600;
+  line-height: 0.99;
+  letter-spacing: -0.055em;
+}
+.lab .lab-role-title {
+  font-size: clamp(19px, 1.65vw, 28px);
+}
+.lab .lab-role-body,
+.lab .lab-empty {
+  color: #b3b9cb;
+  line-height: 1.55;
+}
+.lab .lab-role-body {
+  margin: 23px 0 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--lab-line);
+  font-size: clamp(14px, 1.04vw, 17px);
+}
+.lab .lab-role-body ul {
+  list-style: disc;
+  padding-inline-start: 1.25em;
+  margin: 12px 0;
+}
+.lab .lab-role-body li + li,
+.lab .lab-role-body details p {
+  margin-top: 0.55em;
+}
+.lab .lab-role-body li::marker,
+.lab .lab-role-body summary {
+  color: color-mix(in srgb, var(--lab-secondary) 48%, var(--lab-ice));
+}
+.lab .lab-role-body summary {
+  cursor: pointer;
+  display: list-item;
+}
+.lab .lab-role-body a {
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+.lab .lab-role-body ol {
+  list-style: decimal;
+  padding-inline-start: 1.25em;
+}
+.lab .lab-service {
+  display: block;
+  width: 100%;
+  max-height: 106px;
+  fill: var(--lab-secondary);
+  border-top: 1px solid var(--lab-line);
+  padding-top: 12px;
+}
+.lab .lab-service path {
+  stroke: color-mix(in srgb, var(--lab-secondary) 30%, transparent);
+  fill: none;
+}
+.lab .lab-service text {
+  fill: #b8bed4;
+  font:
+    10px var(--lab-mono),
+    monospace;
+}
+.lab .lab-service-halo {
+  fill: color-mix(in srgb, var(--lab-accent) 38%, transparent);
+}
+.lab .lab-packet {
+  fill: var(--lab-ice);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lab[data-enhanced='true'] .lab-role-card[data-revealed] {
+    animation: lab-role-rise 650ms cubic-bezier(0.2, 0.7, 0.22, 1) both;
+  }
+  @keyframes lab-role-rise {
+    from {
+      opacity: 0;
+      translate: 0 16px;
+    }
+  }
+}
+.lab .lab-skills-stage {
+  min-height: 100svh;
+  padding: clamp(86px, 13svh, 145px) var(--lab-content) clamp(80px, 10svh, 112px);
+  display: grid;
+  align-content: center;
+}
+.lab .lab-atlas {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: clamp(18px, 3.5vw, 72px);
+  align-items: center;
+}
+.lab .lab-skill-map {
+  position: relative;
+  height: clamp(300px, 62svh, 660px);
+  touch-action: pan-y;
+  user-select: none;
+  overflow: hidden;
+}
+.lab .lab-skill-map span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font:
+    500 clamp(9px, 0.78vw, 12px)/1.4 var(--lab-mono),
+    monospace;
+  max-width: 44%;
+}
+.lab .lab-skill-map [data-map-label] {
+  visibility: hidden;
+}
+.lab .lab-cluster-label {
+  color: var(--lab-ice);
+  border-bottom: 1px solid #cdd5f042;
+  padding: 2px 5px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  background: #080910c4;
+}
+.lab .lab-star-label {
+  color: #a4abbca3;
+}
+.lab .lab-star-label.is-selected {
+  color: var(--lab-ice);
+  background: var(--lab-bg);
+}
+.lab .lab-project-arcs {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.lab .lab-project-arcs path {
+  stroke: color-mix(in srgb, var(--lab-secondary) 67%, transparent);
+  stroke-dasharray: 1;
+  stroke-width: 1;
+  fill: none;
+}
+.lab .lab-skill-map .lab-project-marker {
+  max-width: 25%;
+  padding: 2px 6px;
+  border: 1px solid color-mix(in srgb, var(--lab-secondary) 35%, transparent);
+  border-radius: 3px;
+  background: #0a0e16;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--lab-secondary) 14%, transparent);
+  color: var(--lab-ice);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lab .lab-project-arcs path {
+    animation: lab-trace 540ms ease-out both;
+  }
+  @keyframes lab-trace {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+}
+.lab .lab-legend {
+  border-left: 1px solid var(--lab-line);
+  padding-left: clamp(18px, 2.8vw, 48px);
+  min-width: 0;
+}
+.lab .lab-categories,
+.lab .lab-skill-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 16px;
+}
+.lab .lab-categories button,
+.lab .lab-skill-choices button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: start;
+  line-height: 1.35;
+  padding: 5px 2px;
+  color: #a6adbf;
+}
+.lab .lab-categories button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+.lab .lab-categories button::before {
+  content: '';
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--lab-accent), var(--lab-secondary) var(--lab-tint));
+}
+.lab .lab-categories button[aria-pressed='true'],
+.lab .lab-skill-choices button[aria-pressed='true'] {
+  color: var(--lab-ice);
+}
+.lab .lab-skill-choices {
+  border-top: 1px solid var(--lab-line);
+  padding-top: 12px;
+  gap: 3px 10px;
+}
+.lab .lab-skill-choices button {
+  font-family: var(--lab-mono), monospace;
+  font-size: 12px;
+}
+.lab .lab-skill-choices button[aria-pressed='true'] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--lab-secondary);
+}
+.lab .lab-readout {
+  margin-top: 22px;
+  min-height: 3.2em;
+  color: #b3b9cb;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.lab .lab-readout strong {
+  color: var(--lab-ice);
+}
+.lab .lab-skill-catalog {
+  padding: 20px 0;
+  list-style: none;
+}
+.lab .lab-skill-catalog > li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--lab-line);
+}
+.lab .lab-skill-catalog ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 6px 0;
+  color: var(--lab-muted);
+  list-style: none;
 }
 .lab .lab-boot {
   touch-action: none;
@@ -583,6 +862,60 @@
   }
   .lab .lab-scatter {
     font-size: 9px;
+  }
+  .lab .lab-journey {
+    display: block;
+    padding-block: 20svh 26svh;
+  }
+  .lab .lab-journey > h2 {
+    position: static;
+  }
+  .lab .lab-role-track {
+    margin-left: 6vw;
+  }
+  .lab .lab-role-stop {
+    padding-block: 10svh;
+  }
+  .lab .lab-skills-stage {
+    align-content: start;
+  }
+  .lab .lab-atlas {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .lab .lab-skill-map {
+    height: clamp(230px, 41svh, 440px);
+  }
+  .lab .lab-legend {
+    padding: 16px 0 0;
+    border: 0;
+    border-top: 1px solid var(--lab-line);
+  }
+  .lab .lab-categories,
+  .lab .lab-skill-choices {
+    margin-top: 8px;
+  }
+  .lab .lab-readout {
+    margin-top: 12px;
+  }
+}
+@media (max-width: 640px) {
+  .lab .lab-sound-label,
+  .lab .lab-rail {
+    display: none;
+  }
+  .lab .lab-actions {
+    gap: 6px;
+  }
+  .lab .lab-actions button {
+    width: 40px;
+    justify-content: center;
+  }
+  .lab .lab-actions button[aria-pressed='true'] i {
+    background: var(--lab-secondary);
+  }
+  .lab .lab-return {
+    padding: 7px 10px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

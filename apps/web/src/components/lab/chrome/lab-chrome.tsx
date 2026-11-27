@@ -28,7 +28,7 @@ export function LabChrome({
           <span>/ lab</span>
         </div>
         <div className="lab-actions">
-          <button type="button" aria-pressed={sound.enabled} onClick={sound.toggle}>
+          <button type="button" aria-label="Sound" aria-pressed={sound.enabled} onClick={sound.toggle}>
             <span className="lab-spectrum" aria-hidden="true">
               <i />
               <i />
@@ -36,7 +36,7 @@ export function LabChrome({
               <i />
               <i />
             </span>
-            Sound {sound.enabled ? 'on' : 'off'}
+            <span className="lab-sound-label">Sound {sound.enabled ? 'on' : 'off'}</span>
           </button>
           <Link href="/" className="lab-return">
             ← Main site

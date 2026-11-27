@@ -21,6 +21,9 @@ export default async function LabPage() {
       lab={data.lab}
       name={data.profile.name}
       role={data.profile.role}
+      experience={data.experience}
+      skills={data.skills}
+      projects={data.projects.map(({ title, slug, tags, skillIds }) => ({ title, slug, tags, skillIds }))}
       fonts={`${display.variable} ${mono.variable}`}
       displayFamily={display.style.fontFamily}
     />

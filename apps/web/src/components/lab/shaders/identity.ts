@@ -3,6 +3,7 @@ attribute vec3 portraitPosition;
 attribute vec3 portraitColor;
 uniform vec3 uNameLayout, uFaceLayout, uAccent;
 uniform vec2 uPointer, uRotation;
+uniform float uPhotoAspect;
 uniform float uMorph, uIntro, uScatter, uTime, uMotion, uDpr, uNameCount, uOpacity, uDensity, uPush;
 varying vec3 vLight;
 varying float vAlpha;
@@ -24,6 +25,13 @@ void main() {
   name += flow(name*2. + vec3(uTime*0.21,seed.y,uTime*0.13)) * 0.009*uMotion;
   name += ray*(1.-uIntro)*(2.+seed.x*5.);
   vec3 face = portraitPosition;
+  float edge = 1.;
+  if (uPhotoAspect > 0.) {
+    float bottom = smoothstep(-0.5,-0.25,face.y);
+    float side = smoothstep(0.,0.16,0.5-abs(face.x)/uPhotoAspect);
+    edge = bottom * mix(side,1.,smoothstep(-0.18,0.12,face.y));
+    face.y -= (1.-edge)*(0.018+0.065*seed.y+0.008*sin(uTime+seed.z*6.)*uMotion);
+  }
   float sy=sin(uRotation.x), cy=cos(uRotation.x), sx=sin(uRotation.y), cx=cos(uRotation.y);
   face.xz = mat2(cy,-sy,sy,cy) * face.xz;
   face.yz = mat2(cx,sx,-sx,cx) * face.yz;
@@ -35,11 +43,12 @@ void main() {
   gl_Position = projectionMatrix*mv;
   float defocus = min(1.,abs(portraitPosition.z-0.10)*4.)*uMorph;
   gl_PointSize = clamp((1.05+seed.x*0.82+defocus*1.6)*uDpr*uDensity*8./max(1.,-mv.z),1.,9.*uDpr);
+  gl_PointSize *= mix(1.,0.58+0.42*edge,uMorph);
   vec3 ice = mix(vec3(0.86,0.93,1.),uAccent,0.2*smoothstep(0.2,0.5,abs(position.x)));
   float light = dot(portraitColor,vec3(0.21,0.72,0.07));
   vec3 faceLight = portraitColor + uAccent*0.10*(1.-smoothstep(0.,0.5,light));
   vLight = mix(ice*1.35,faceLight*1.45,uMorph);
-  vAlpha = uOpacity * mix(step(id+0.5,uNameCount)*uIntro,1.,uMorph) * (1.-defocus*0.48);
+  vAlpha = uOpacity * mix(step(id+0.5,uNameCount)*uIntro,edge,uMorph) * (1.-defocus*0.48);
 }
 `;
 

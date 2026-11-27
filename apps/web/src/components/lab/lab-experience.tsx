@@ -12,6 +12,9 @@ import {
   type ReactNode,
 } from 'react';
 import type { LabSettings } from '@/server/validation';
+import type { ExperienceEntry, SkillCategory } from '@/lib/types';
+import { buildConstellation, type LabProject } from './constellation';
+import { journeyRoles } from './journey';
 import { LabChrome } from './chrome/lab-chrome';
 import { BootScreen, rememberBoot, shouldBoot } from './chrome/boot-screen';
 import { Cursor } from './chrome/cursor';
@@ -19,6 +22,8 @@ import { contentSections, LabStore } from './lab-store';
 import { detectTier, type Tier } from './quality';
 import { Hero } from './sections/hero';
 import { Portrait } from './sections/portrait';
+import { Experience } from './sections/experience';
+import { Skills } from './sections/skills';
 import { useLabPointer, useLabScroll } from './use-lab-scroll';
 
 const LabCanvas = dynamic(() => import('./lab-canvas'), { ssr: false });
@@ -40,18 +45,26 @@ export function LabExperience({
   lab,
   name,
   role,
+  experience,
+  skills,
+  projects,
   fonts,
   displayFamily,
 }: {
   lab: LabSettings;
   name: string;
   role: string;
+  experience: ExperienceEntry[];
+  skills: SkillCategory[];
+  projects: LabProject[];
   fonts: string;
   displayFamily: string;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const [store] = useState(() => new LabStore());
   const sections = useMemo(() => contentSections(lab), [lab]);
+  const roles = useMemo(() => journeyRoles(experience, skills), [experience, skills]);
+  const constellation = useMemo(() => buildConstellation(skills, projects), [skills, projects]);
   const initials = name
     .trim()
     .split(/\s+/u)
@@ -71,7 +84,7 @@ export function LabExperience({
   const [orb, setOrb] = useState(false);
   const [nameReady, setNameReady] = useState(false);
   const portrait = sections.some((s) => s.key === 'portrait') ? lab.portrait : undefined;
-  const active = useLabScroll(root, sections, store, reduced || !tier);
+  const { active, activeRole } = useLabScroll(root, sections, store, reduced || !tier);
   useLabPointer(store, !!tier && !reduced);
   const finishBoot = useCallback(() => {
     rememberBoot();
@@ -145,6 +158,8 @@ export function LabExperience({
             accent={lab.accent}
             secondary={lab.accentSecondary}
             portrait={portrait}
+            roleCount={sections.some((s) => s.key === 'experience') ? roles.length : 0}
+            constellation={sections.some((s) => s.key === 'skills') ? constellation : undefined}
             onReady={onReady}
             onFailure={onFailure}
             onOrb={onOrb}
@@ -181,6 +196,15 @@ export function LabExperience({
                   reduced={reduced}
                   store={store}
                 />
+              ) : key === 'experience' ? (
+                <Experience
+                  title={title}
+                  roles={roles}
+                  activeRole={activeRole}
+                  motion={!staticMode && !reduced}
+                />
+              ) : key === 'skills' ? (
+                <Skills title={title} model={constellation} store={store} staticMode={staticMode} />
               ) : (
                 <div className="lab-stage lab-placeholder">
                   <h2>{title}</h2>
