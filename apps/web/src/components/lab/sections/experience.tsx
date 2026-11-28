@@ -63,29 +63,17 @@ function ServiceGraph({ labels, live }: { labels: string[]; live: boolean }) {
 
 function RoleCard({ role, motion, active }: { role: Roles[number]; motion: boolean; active: boolean }) {
   const { entry, labels } = role;
-  const card = useRef<HTMLElement>(null);
   const graph = useRef<HTMLDivElement>(null);
   const [graphVisible, setGraphVisible] = useState(false);
   useEffect(() => {
-    if (!motion || !card.current || !graph.current) return;
-    const element = card.current;
-    const reveal = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        element.dataset.revealed = 'true';
-        reveal.disconnect();
-      }
-    });
+    if (!motion || !graph.current || typeof IntersectionObserver === 'undefined') return;
     const visible = new IntersectionObserver(([entry]) => setGraphVisible(entry.isIntersecting));
-    reveal.observe(element);
     visible.observe(graph.current);
-    return () => {
-      reveal.disconnect();
-      visible.disconnect();
-    };
+    return () => visible.disconnect();
   }, [motion]);
   return (
     <div className="lab-role-stop" data-lab-role>
-      <article ref={card} className="lab-role-card">
+      <article className="lab-role-card" data-reveal>
         <p className="lab-label">{entry.period}</p>
         <h3>{entry.organization}</h3>
         <p className="lab-role-title">{entry.title}</p>
@@ -129,13 +117,19 @@ export function Experience({
   activeRole: number;
 }) {
   return (
-    <div className="lab-journey">
-      <h2 className="lab-section-title">{title}</h2>
+    <div className="lab-journey" data-reveal-group>
+      <h2 className="lab-section-title" data-reveal="line">
+        <span className="lab-reveal-line">{title}</span>
+      </h2>
       <div className="lab-role-track">
         {roles.map((role, i) => (
           <RoleCard key={i} role={role} motion={motion} active={activeRole === i} />
         ))}
-        {!roles.length && <p className="lab-empty">No published roles yet.</p>}
+        {!roles.length && (
+          <p className="lab-empty" data-reveal>
+            No published roles yet.
+          </p>
+        )}
       </div>
     </div>
   );

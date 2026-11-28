@@ -1,17 +1,21 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 
 const key = 'lab-sound';
+const volumeKey = 'lab-volume';
+const changeEvent = 'lab-sound-change';
 const subscribe = (notify: () => void) => {
-  window.addEventListener('lab-sound-change', notify);
+  window.addEventListener(changeEvent, notify);
   window.addEventListener('storage', notify);
   return () => {
-    window.removeEventListener('lab-sound-change', notify);
+    window.removeEventListener(changeEvent, notify);
     window.removeEventListener('storage', notify);
   };
 };
 
 /** Seconds for music to swell in or fall away. */
 const FADE = 1.6;
+const VOLUME_RAMP = 0.035;
+const clampVolume = (value: number) => Math.max(0, Math.min(1, value));
 
 /**
  * The Lab's sound. With a soundtrack set in Studio it plays that, looping, with gentle fades;
@@ -22,16 +26,53 @@ class Soundscape {
   private context?: AudioContext;
   private effects?: GainNode;
   private music?: GainNode;
+  private visitorGain?: GainNode;
   private track?: HTMLAudioElement;
+  private pauseTimer?: number;
   private source: string | null = null;
   private level = 0.55;
+  private visitorVolume = 1;
+  private unsavedVolume?: number;
   private on = false;
   preference?: boolean;
 
   configure(source: string | null, level: number) {
     this.source = source;
     this.level = level;
+    if (this.on && this.context) {
+      this.music?.gain.setTargetAtTime(this.musicLevel(), this.context.currentTime, VOLUME_RAMP);
+    }
   }
+
+  readVolume = () => {
+    if (this.unsavedVolume !== undefined) return this.unsavedVolume;
+    try {
+      const saved = localStorage.getItem(volumeKey);
+      if (saved?.trim() && Number.isFinite(Number(saved))) return clampVolume(Number(saved));
+    } catch {}
+    return 1;
+  };
+
+  applyVolume(volume: number) {
+    if (volume === this.visitorVolume) return;
+    this.visitorVolume = volume;
+    if (this.context) {
+      this.visitorGain?.gain.setTargetAtTime(volume, this.context.currentTime, VOLUME_RAMP);
+    }
+  }
+
+  setVolume = (volume: number) => {
+    if (!Number.isFinite(volume)) return;
+    const value = clampVolume(volume);
+    this.applyVolume(value);
+    try {
+      localStorage.setItem(volumeKey, String(value));
+      this.unsavedVolume = undefined;
+    } catch {
+      this.unsavedVolume = value;
+    }
+    window.dispatchEvent(new Event(changeEvent));
+  };
 
   setPreference(enabled: boolean) {
     this.preference = enabled;
@@ -39,8 +80,8 @@ class Soundscape {
       localStorage.setItem(key, enabled ? 'on' : 'off');
     } catch {}
     if (enabled) this.start();
-    else this.volume(false);
-    window.dispatchEvent(new Event('lab-sound-change'));
+    else this.setEnabled(false);
+    window.dispatchEvent(new Event(changeEvent));
   }
 
   start() {
@@ -51,15 +92,20 @@ class Soundscape {
       this.effects = ctx.createGain();
       this.effects.gain.value = 0;
       this.effects.connect(ctx.destination);
+      // Visitor adjustments should never interrupt the soundtrack's mute or unmute fade.
+      this.visitorGain = ctx.createGain();
+      this.visitorVolume = this.readVolume();
+      this.visitorGain.gain.value = this.visitorVolume;
+      this.visitorGain.connect(ctx.destination);
       this.music = ctx.createGain();
       this.music.gain.value = 0;
-      this.music.connect(ctx.destination);
+      this.music.connect(this.visitorGain);
       if (this.source) this.loadTrack(ctx, this.source);
       else this.hum(ctx);
     }
     if (this.context.state === 'suspended') void this.context.resume().catch(() => {});
     if (this.track?.paused) void this.track.play().catch(() => {});
-    this.volume(true);
+    this.setEnabled(true);
   }
 
   private loadTrack(ctx: AudioContext, source: string) {
@@ -91,19 +137,24 @@ class Soundscape {
     noise.start();
   }
 
-  volume(enabled: boolean) {
-    this.on = enabled;
+  private musicLevel() {
+    return this.level * (this.track ? 1 : 0.02);
+  }
+
+  setEnabled(enabled: boolean) {
     const ctx = this.context;
-    if (!ctx || !this.music || !this.effects) return;
+    if (!ctx || !this.music || !this.effects || this.on === enabled) return;
+    this.on = enabled;
+    window.clearTimeout(this.pauseTimer);
     const now = ctx.currentTime;
-    const target = enabled ? (this.track ? this.level : 0.011) : 0;
+    const target = enabled ? this.musicLevel() : 0;
     this.music.gain.cancelScheduledValues(now);
     this.music.gain.setValueAtTime(this.music.gain.value, now);
     this.music.gain.linearRampToValueAtTime(target, now + FADE);
     this.effects.gain.setTargetAtTime(enabled ? 0.011 : 0, now, 0.12);
     if (this.track && !enabled) {
       const track = this.track;
-      window.setTimeout(() => !this.on && track.pause(), FADE * 1000 + 50);
+      this.pauseTimer = window.setTimeout(() => track.pause(), FADE * 1000 + 50);
     }
   }
 
@@ -134,9 +185,14 @@ class Soundscape {
   }
 
   close() {
+    window.clearTimeout(this.pauseTimer);
     this.track?.pause();
     if (this.context) void this.context.close().catch(() => {});
+    this.on = false;
     this.context = undefined;
+    this.effects = undefined;
+    this.music = undefined;
+    this.visitorGain = undefined;
     this.track = undefined;
   }
 }
@@ -154,6 +210,8 @@ export function useLabSound(defaultOn: boolean, music: string | null, level: num
     return sound.preference ?? defaultOn;
   };
   const enabled = useSyncExternalStore(subscribe, read, () => defaultOn);
+  const volume = useSyncExternalStore(subscribe, sound.readVolume, () => 1);
+  useEffect(() => sound.applyVolume(volume), [sound, volume]);
   useEffect(() => () => sound.close(), [sound]);
   useEffect(() => {
     const visibility = () => sound.visible(document.visibilityState === 'visible');
@@ -161,7 +219,7 @@ export function useLabSound(defaultOn: boolean, music: string | null, level: num
     return () => document.removeEventListener('visibilitychange', visibility);
   }, [sound]);
   useEffect(() => {
-    sound.volume(enabled);
+    sound.setEnabled(enabled);
     if (!enabled) return;
     const gesture = (e: Event) => {
       if (e.isTrusted) sound.start();
@@ -191,10 +249,12 @@ export function useLabSound(defaultOn: boolean, music: string | null, level: num
   return useMemo(
     () => ({
       enabled,
+      volume,
+      setVolume: sound.setVolume,
       toggle: () => sound.setPreference(!enabled),
       /** Called from the enter button's click, so browsers allow the audio to start. */
       choose: (on: boolean) => sound.setPreference(on),
     }),
-    [enabled, sound],
+    [enabled, sound, volume],
   );
 }

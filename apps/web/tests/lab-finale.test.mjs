@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { advect, createFlow, sampleField, signedDistance } from '../src/components/lab/contact-field.ts';
-import { monogram, ringOffset, ringPose, seeded, workCards, wrap } from '../src/components/lab/work.ts';
+import {
+  boundPosition,
+  coverflowPose,
+  elasticPosition,
+  monogram,
+  projectScroll,
+  releasePosition,
+  scrollPosition,
+  seeded,
+  workCards,
+} from '../src/components/lab/work.ts';
 import { contactProblems } from '../src/components/site/use-contact-form.ts';
 
 const project = (fields) => ({
@@ -43,21 +53,46 @@ test('work cards tell the deep dive when there is one, otherwise the highlights'
   assert.equal(bare.coverMediaId, null);
 });
 
-test('the ring wraps both ways and poses the front card largest and sharpest', () => {
-  assert.equal(wrap(-1, 5), 4);
-  assert.equal(wrap(7, 5), 2);
-  assert.equal(ringOffset(4, 0, 5), -1);
-  assert.equal(ringOffset(1, 4, 5), 2);
-  assert.equal(ringOffset(0, 0.25, 5), -0.25);
-  const front = ringPose(0, 5),
-    side = ringPose(1, 5),
-    back = ringPose(2, 5);
+test('page travel and project controls share a reversible playhead with a hold at each end', () => {
+  for (const viewport of [520, 768, 1080]) {
+    for (const count of [1, 2, 5, 12]) {
+      for (const position of [0, 0.25, 1.5, count - 1]) {
+        assert.equal(
+          scrollPosition(projectScroll(position, viewport, count), viewport, count),
+          boundPosition(position, count),
+        );
+      }
+      assert.equal(scrollPosition(-80, viewport, count), 0);
+      assert.equal(scrollPosition(viewport * 0.25, viewport, count), 0);
+      assert.equal(scrollPosition(viewport * count, viewport, count), count - 1);
+    }
+  }
+});
+
+test('drag resists beyond either edge and release momentum is bounded', () => {
+  assert.equal(elasticPosition(2.3, 5), 2.3);
+  assert.ok(elasticPosition(-2, 5) < 0 && elasticPosition(-2, 5) > -0.25);
+  assert.ok(elasticPosition(6, 5) > 4 && elasticPosition(6, 5) < 4.25);
+  assert.equal(releasePosition(-0.2, -8, 5), 0);
+  assert.equal(releasePosition(4.2, 8, 5), 4);
+  assert.equal(releasePosition(2.2, 4, 5), 3);
+  assert.equal(releasePosition(2.2, -4, 5), 1);
+  assert.equal(releasePosition(1.2, 50, 5), 3);
+  assert.equal(releasePosition(1.6, 0, 5), 2);
+});
+
+test('coverflow puts the nearest card in focus and recedes symmetrically', () => {
+  const front = coverflowPose(0),
+    side = coverflowPose(1),
+    back = coverflowPose(2);
   assert.equal(front.blur, 0);
   assert.equal(front.opacity, 1);
+  assert.equal(back.opacity, 0);
   assert.ok(front.scale > side.scale && side.scale > back.scale);
   assert.ok(front.depth > side.depth && side.depth > back.depth);
   assert.ok(back.blur > side.blur && side.blur > 0);
-  assert.deepEqual(ringPose(-1, 5).angle, -side.angle);
+  assert.equal(coverflowPose(-1).angle, -side.angle);
+  assert.equal(coverflowPose(-1).x, -side.x);
 });
 
 test('cover art is stable per project and monograms use the first two words', () => {

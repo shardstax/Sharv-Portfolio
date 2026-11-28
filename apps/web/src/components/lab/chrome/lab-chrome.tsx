@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import type { LabSection, LabStore, SectionKey } from '../lab-store';
+import { LabChapter } from '../motion/chapter-motion';
 import type { LabSound } from '../sound';
+import { SoundControls } from './sound-controls';
 
 export function LabChrome({
   initials,
@@ -8,12 +10,14 @@ export function LabChrome({
   active,
   store,
   sound,
+  motion,
 }: {
   initials: string;
   sections: LabSection[];
   active?: SectionKey;
   store: LabStore;
   sound: LabSound;
+  motion: boolean;
 }) {
   const index = sections.findIndex((section) => section.key === active);
   return (
@@ -27,16 +31,7 @@ export function LabChrome({
           <span>/ lab</span>
         </div>
         <div className="lab-actions">
-          <button type="button" aria-label="Sound" aria-pressed={sound.enabled} onClick={sound.toggle}>
-            <span className="lab-spectrum" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-            </span>
-            <span className="lab-sound-label">Sound {sound.enabled ? 'on' : 'off'}</span>
-          </button>
+          <SoundControls sound={sound} />
           <Link href="/" className="lab-return">
             ← Main site
           </Link>
@@ -60,13 +55,7 @@ export function LabChrome({
           </a>
         ))}
       </nav>
-      {index >= 0 && (
-        <div className="lab-index">
-          <b>{String(index + 1).padStart(2, '0')}</b>
-          <i aria-hidden="true">—</i>
-          {sections[index].title}
-        </div>
-      )}
+      <LabChapter active={active} index={index} title={sections[index]?.title} motion={motion} />
     </>
   );
 }

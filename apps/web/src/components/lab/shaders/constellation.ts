@@ -8,27 +8,31 @@ export const starVertex = /* glsl */ `
 ${projection}
 attribute vec2 signature;
 attribute float aIndex;
-uniform vec2 uDisplay;
+uniform vec3 uDisplay; // Pixel ratio, highlighted index, twinkle time.
 uniform vec3 uPrimary, uSecondary;
 varying vec3 vColor;
-varying float vDepth;
+varying float vIntensity;
 void main() {
   vec3 p = mat3(modelMatrix)*position;
   float selected = 1.-step(0.5,abs(aIndex-uDisplay.y));
-  vDepth = 0.54 + p.z*0.28 + selected*0.3;
+  float twinkle = 1. + 0.065*sin(uDisplay.z*1.6 + aIndex*2.4);
+  vIntensity = mix(0.78 + 0.2*p.z, 1.55, selected)*twinkle;
   vColor = mix(uPrimary,uSecondary,signature.x);
-  gl_PointSize = (12.+signature.y*6.+selected*13.) * (0.78+0.22*p.z) * uDisplay.x;
+  gl_PointSize = ((19.+signature.y*6.) * (0.86+0.14*p.z) + selected*14.) * uDisplay.x;
   gl_Position = projectStar(p);
 }
 `;
 export const starFragment = /* glsl */ `
 varying vec3 vColor;
-varying float vDepth;
+varying float vIntensity;
 void main() {
-  float r = length(gl_PointCoord-0.5)*2.;
-  if (r>1.) discard;
-  float core = exp(-r*r*56.);
-  gl_FragColor = vec4(mix(vColor,vec3(1.9),core),vDepth*(core+exp(-4.*r)*(1.-r)));
+  vec2 point = gl_PointCoord*2.-1.;
+  float r2 = dot(point,point);
+  if (r2 >= 1.) discard;
+  float core = exp(-22.*r2);
+  float halo = 0.24*exp(-3.8*r2)*(1.-r2);
+  vec3 light = mix(vColor, vec3(1.85), core*0.86);
+  gl_FragColor = vec4(light*vIntensity, min(1., core+halo));
 }
 `;
 export const gridVertex = /* glsl */ `

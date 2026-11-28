@@ -101,44 +101,54 @@ export function Contact({
   form: boolean;
 }) {
   return (
-    <div className="lab-contact" data-form={form}>
-      <h2 className="lab-contact-title" data-lab-contact-title>
-        {title}
-      </h2>
+    <div className="lab-contact" data-form={form} data-reveal-group>
+      <div className="lab-contact-heading" data-reveal="line">
+        <h2 className="lab-contact-title lab-reveal-line" data-lab-contact-title>
+          {title}
+        </h2>
+      </div>
       <div className="lab-contact-grid">
         <div className="lab-contact-reach">
-          {text && <p className="lab-contact-text">{text}</p>}
+          {text && (
+            <p className="lab-contact-text" data-reveal>
+              {text}
+            </p>
+          )}
           <ul className="lab-contact-links">
             {contact.email && (
-              <li>
+              <li data-reveal>
                 <a className="lab-button lab-button-primary" href={`mailto:${contact.email}`}>
                   Email <span aria-hidden="true">↗</span>
                 </a>
               </li>
             )}
             {contact.socials.map((social) => (
-              <li key={social.url}>
+              <li key={social.url} data-reveal>
                 <a className="lab-button" href={social.url} target="_blank" rel="noreferrer">
                   {social.label} <span aria-hidden="true">↗</span>
                 </a>
               </li>
             ))}
             {resume && (
-              <li>
+              <li data-reveal>
                 <a className="lab-button" href="/resume" target="_blank" rel="noreferrer">
                   Resume <span aria-hidden="true">↗</span>
                 </a>
               </li>
             )}
           </ul>
-          <Link className="lab-back" href="/">
+          <Link className="lab-back" href="/" data-reveal>
             <span aria-hidden="true">←</span> Back to main site
           </Link>
         </div>
-        {form && <LabContactForm firstName={name.split(' ')[0]} />}
+        {form && (
+          <div data-reveal>
+            <LabContactForm firstName={name.split(' ')[0]} />
+          </div>
+        )}
       </div>
       <span className="lab-beacon" aria-hidden="true" />
-      <footer className="lab-footer">
+      <footer className="lab-footer" data-reveal>
         <p>{footerLine}</p>
         <p>
           © {new Date().getFullYear()} {name}

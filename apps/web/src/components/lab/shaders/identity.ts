@@ -7,7 +7,7 @@ attribute vec3 turnColor;
 uniform vec3 uNameLayout, uFaceLayout, uAccent;
 uniform vec2 uPointer, uRotation;
 uniform float uPhotoAspect;
-uniform float uTurn, uMorph, uIntro, uScatter, uTime, uMotion, uDpr, uNameCount, uOpacity, uDensity, uPush;
+uniform float uTurn, uMorph, uIntroSeconds, uScatter, uTime, uMotion, uDpr, uNameCount, uOpacity, uDensity, uPush;
 varying vec3 vLight;
 varying float vAlpha;
 
@@ -26,7 +26,26 @@ void main() {
   float dist = length(away);
   name.xy += away/max(dist,0.001) * exp(-dist*dist*7.) * 0.35*uPush;
   name += flow(name*2. + vec3(uTime*0.21,seed.y,uTime*0.13)) * 0.009*uMotion;
-  name += ray*(1.-uIntro)*(2.+seed.x*5.);
+  float nameAlpha = smoothstep(0., 0.6, uIntroSeconds);
+  float arrival = 0., sweep = 0., rim = 0.;
+  if (uMotion > 0. && uIntroSeconds < 4.2 && uMorph < 1.) {
+    float across = clamp(position.x + 0.5, 0., 1.);
+    float age = uIntroSeconds - (0.3 + 1.2*across + 0.12*seed.z);
+    float t = clamp(age / 1.78, 0., 1.);
+    float remaining = pow(1. - t*smoothstep(0., 0.2, t), 5.);
+    float angle = seed.x*6.28318 + 0.14*uIntroSeconds + 2.6*(1.-remaining);
+    vec2 orbit = vec2(cos(angle), 0.66*sin(angle)) * (3. + 11.*seed.y);
+    name += vec3(orbit, -8. - 14.*seed.z) * remaining;
+
+    float dust = 0.014 + 0.09*pow(seed.y, 6.);
+    nameAlpha = mix(dust, 1., smoothstep(0.25, 0.96, t));
+    arrival = smoothstep(1.1, 1.65, age) * (1.-smoothstep(1.65, 2.57, age));
+
+    float sweepX = mix(-0.2, 1.2, clamp(uIntroSeconds - 2.9, 0., 1.));
+    float offset = across - sweepX;
+    sweep = 1. - smoothstep(0., 0.15, abs(offset));
+    rim = 1. - smoothstep(0., 0.065, abs(offset - 0.075));
+  }
   vec3 face = mix(portraitPosition, turnPosition, uTurn);
   float edge = 1.;
   if (uPhotoAspect > 0.) {
@@ -51,8 +70,9 @@ void main() {
   vec3 photo = mix(portraitColor, turnColor, uTurn);
   float light = dot(photo,vec3(0.21,0.72,0.07));
   vec3 faceLight = photo + uAccent*0.08*(1.-smoothstep(0.,0.4,light));
-  vLight = mix(ice*1.35,faceLight*1.45,uMorph);
-  vAlpha = uOpacity * mix(step(id+0.5,uNameCount)*uIntro,edge,uMorph) * (1.-defocus*0.48);
+  vec3 nameLight = ice*(1.35 + 0.28*arrival + 0.6*sweep) + uAccent*0.34*rim;
+  vLight = mix(nameLight,faceLight*1.45,uMorph);
+  vAlpha = uOpacity * mix(step(id+0.5,uNameCount)*nameAlpha,edge,uMorph) * (1.-defocus*0.48);
 }
 `;
 

@@ -51,10 +51,14 @@ export function Skills({
     choose(next[e.key]);
   }
   return (
-    <div className="lab-skills-stage">
-      <h2 className="lab-section-title">{title}</h2>
+    <div className="lab-skills-stage" data-reveal-group>
+      <h2 className="lab-section-title" data-reveal="line">
+        <span className="lab-reveal-line">{title}</span>
+      </h2>
       {!cluster ? (
-        <p className="lab-empty">No published skills yet.</p>
+        <p className="lab-empty" data-reveal>
+          No published skills yet.
+        </p>
       ) : (
         <div className="lab-atlas">
           {!staticMode && (
@@ -72,7 +76,7 @@ export function Skills({
               </li>
             ))}
           </ul>
-          <div className="lab-legend" ref={legend}>
+          <div className="lab-legend" ref={legend} data-reveal>
             <p className="lab-label">Categories</p>
             <div className="lab-categories">
               {model.clusters.map((c, i) => (

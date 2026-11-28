@@ -8,6 +8,7 @@ import './lab.css';
 import './lab-work.css';
 import './lab-contact.css';
 import './lab-gate.css';
+import './lab-motion.css';
 
 const display = Space_Grotesk({ subsets: ['latin'], variable: '--lab-display', display: 'swap' });
 const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--lab-mono', display: 'swap' });

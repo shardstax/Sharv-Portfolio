@@ -1,69 +1,30 @@
 import Image from 'next/image';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import type { LabSettings } from '@/server/validation';
 import type { LabStore } from '../lab-store';
 
-const glyphs = '01:/+·=<>*';
-function Reveal({ text, highlight, animate }: { text: string; highlight: string; animate: boolean }) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  const [elapsed, setElapsed] = useState<number | null>(null);
-  useEffect(() => {
-    const el = heading.current;
-    if (!el || !animate || !text) return;
-    let frame = 0;
-    const duration = (text.split('\n').length - 1) * 140 + 520;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        observer.disconnect();
-        const start = performance.now();
-        const run = (now: number) => {
-          const t = now - start;
-          setElapsed(t < duration ? t : null);
-          if (t < duration) frame = requestAnimationFrame(run);
-        };
-        frame = requestAnimationFrame(run);
-      },
-      { threshold: 0.15 },
-    );
-    observer.observe(el);
-    return () => {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
-    };
-  }, [text, animate]);
+function Principle({ text, highlight }: { text: string; highlight: string }) {
   const start = highlight ? text.indexOf(highlight) : -1;
   return (
-    <h2 ref={heading} className="lab-principle" aria-label={text || 'Principle'}>
+    <h2 className="lab-principle" aria-label={text || 'Principle'}>
       {Array.from(text.matchAll(/^([^\n]*)$/gm), (match, i) => {
         const line = match[1];
         const offset = match.index;
-        const progress =
-          elapsed === null || !animate ? 1 : Math.max(0, Math.min(1, (elapsed - i * 140) / 520));
-        const settled = Math.ceil(line.length * progress);
-        const visible =
-          line.slice(0, settled) +
-          line
-            .slice(settled)
-            .replace(/\S/g, (_, j) => glyphs[(j + i + Math.floor((elapsed ?? 0) / 48)) % glyphs.length]);
         const from = Math.max(0, start - offset),
           to = Math.min(line.length, start + highlight.length - offset);
         return (
-          <span
-            className="lab-principle-line"
-            aria-hidden="true"
-            key={i}
-            style={{ opacity: progress === 0 ? 0 : 1 }}
-          >
-            {start >= 0 && to > from ? (
-              <>
-                {visible.slice(0, from)}
-                <em>{visible.slice(from, to)}</em>
-                {visible.slice(to)}
-              </>
-            ) : (
-              visible
-            )}
+          <span className="lab-principle-line" aria-hidden="true" key={i} data-reveal="line">
+            <span className="lab-reveal-line">
+              {start >= 0 && to > from ? (
+                <>
+                  {line.slice(0, from)}
+                  <em>{line.slice(from, to)}</em>
+                  {line.slice(to)}
+                </>
+              ) : (
+                line
+              )}
+            </span>
           </span>
         );
       })}
@@ -103,10 +64,16 @@ export function Portrait({
         </div>
       )}
       {!staticMode && photo && portrait.alt && <span className="lab-sr">{portrait.alt}</span>}
-      <div className="lab-portrait-copy">
-        <p className="lab-label">Principle</p>
-        <Reveal text={copy.principle} highlight={copy.principleHighlight} animate={!staticMode && !reduced} />
-        {copy.drives && <p className="lab-drives">{copy.drives}</p>}
+      <div className="lab-portrait-copy" data-reveal-group>
+        <p className="lab-label" data-reveal>
+          Principle
+        </p>
+        <Principle text={copy.principle} highlight={copy.principleHighlight} />
+        {copy.drives && (
+          <p className="lab-drives" data-reveal>
+            {copy.drives}
+          </p>
+        )}
       </div>
       {!staticMode && !reduced && (
         <button

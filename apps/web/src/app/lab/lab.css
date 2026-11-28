@@ -1,3 +1,20 @@
+/* The Lab loads none of the main site's styles, so it carries its own small base. */
+body:has(> .lab) {
+  margin: 0;
+  background: #05060a;
+}
+.lab,
+.lab *,
+.lab *::before,
+.lab *::after {
+  box-sizing: border-box;
+}
+.lab :is(img, svg, video, canvas) {
+  max-width: 100%;
+}
+.lab a {
+  text-decoration: none;
+}
 .lab {
   --lab-bg: #05060a;
   --lab-ice: #e8ecff;

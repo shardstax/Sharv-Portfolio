@@ -45,7 +45,7 @@ export function IdentityParticles({
   const [letters, setLetters] = useState<Awaited<ReturnType<typeof sampleName>>>();
   const [cloud, setCloud] = useState<ReturnType<typeof sampleOrb>>();
   const points = useRef<Points>(null);
-  const introTime = useRef(0);
+  const enteredAt = useRef<number | null>(null);
   useEffect(() => {
     const abort = new AbortController();
     sampleName(name, family, count, abort.signal)
@@ -81,7 +81,7 @@ export function IdentityParticles({
       uRotation: { value: new Vector2() },
       uMorph: { value: 0 },
       uTurn: { value: 0 },
-      uIntro: { value: 0 },
+      uIntroSeconds: { value: 0 },
       uScatter: { value: 0 },
       uMotion: { value: 0 },
       uTime: { value: 0 },
@@ -95,7 +95,9 @@ export function IdentityParticles({
     [accent, budget],
   );
   const material = useRef<ShaderMaterial & { uniforms: typeof uniforms }>(null);
-  useFrame(({ viewport, size, gl }, delta) => {
+  useFrame(({ viewport, size, gl, clock, invalidate }, delta) => {
+    if (store.booting) enteredAt.current = null;
+    else enteredAt.current ??= clock.elapsedTime;
     if (!points.current || !material.current || !letters) return;
     const { hero, portrait: face } = store.sections;
     const a = hero?.coverage ?? 0,
@@ -141,8 +143,8 @@ export function IdentityParticles({
     const turn = motion && pointer.inside && cloud?.turnColors && pointer.x < -0.33 ? 1 : 0;
     u.uTurn.value = MathUtils.lerp(u.uTurn.value, turn, k * 0.45);
     u.uScatter.value = MathUtils.lerp(u.uScatter.value, motion && pointer.pressed ? 1 : 0, k);
-    if (!store.booting) introTime.current += Math.min(delta, 0.1);
-    u.uIntro.value = motion ? MathUtils.smootherstep(introTime.current, 0, 1.6) : 1;
+    u.uIntroSeconds.value = enteredAt.current === null ? 0 : clock.elapsedTime - enteredAt.current;
+    if (!motion && a > 0 && enteredAt.current !== null && u.uIntroSeconds.value < 0.6) invalidate();
     u.uMotion.value = motion ? 1 : 0;
     u.uTime.value = motion ? u.uTime.value + Math.min(delta, 0.1) : 0;
     u.uMorph.value = morph;

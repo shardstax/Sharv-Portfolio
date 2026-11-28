@@ -29,26 +29,35 @@ export function workCards(projects: ProjectSummary[]): LabWork[] {
   });
 }
 
-/** Wraps an index into 0..count-1, including negatives. */
-export const wrap = (index: number, count: number) => ((index % count) + count) % count;
+export const boundPosition = (value: number, count: number) => Math.max(0, Math.min(value, count - 1));
 
-/** Signed distance from `position` to card `index` on a ring of `count`, in cards (-count/2..count/2]. */
-export function ringOffset(index: number, position: number, count: number) {
-  const d = wrap(index - position, count);
-  return d > count / 2 ? d - count : d;
+// Half a viewport at either end lets the first and last projects settle in view.
+export const scrollPosition = (distance: number, viewport: number, count: number) =>
+  boundPosition(distance / Math.max(1, viewport) - 0.5, count);
+
+export const projectScroll = (position: number, viewport: number, count: number) =>
+  (boundPosition(position, count) + 0.5) * viewport;
+
+export function elasticPosition(value: number, count: number) {
+  const edge = boundPosition(value, count);
+  const excess = value - edge;
+  return edge + excess / (1 + 4 * Math.abs(excess));
 }
 
-/** How a card sits on the ring at a given offset from the front. */
-export function ringPose(offset: number, count: number) {
-  const step = (Math.PI * 2) / Math.max(count, 5);
-  const angle = offset * step;
-  const away = Math.min(1, Math.abs(offset));
+export function releasePosition(value: number, speed: number, count: number) {
+  return boundPosition(Math.round(value + Math.max(-1.5, Math.min(1.5, speed * 0.18))), count);
+}
+
+export function coverflowPose(offset: number) {
+  const distance = Math.abs(offset);
+  const arc = Math.atan(offset);
   return {
-    angle,
-    depth: Math.cos(angle),
-    scale: 1 - 0.18 * Math.min(1.6, Math.abs(offset)),
-    opacity: Math.max(0, 1 - 0.38 * Math.abs(offset)),
-    blur: Math.abs(offset) < 0.5 ? 0 : 1.5 * away + Math.max(0, Math.abs(offset) - 1) * 2,
+    x: Math.sin(arc),
+    angle: -arc * 32,
+    depth: (Math.cos(arc) - 1) * 520,
+    scale: 1 - 0.14 * Math.min(1.6, distance),
+    opacity: Math.max(0, 1 - 0.5 * distance),
+    blur: Math.min(3, distance * 1.2),
   };
 }
 

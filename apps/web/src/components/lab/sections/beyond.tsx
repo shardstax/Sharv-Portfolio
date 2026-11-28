@@ -38,41 +38,30 @@ function Lightbox({ item, onClose }: { item: Item; onClose: () => void }) {
   );
 }
 
-/** Life outside work: images drifting at different depths, parallax on scroll and pointer. */
+/** Life outside work: images drifting at different depths on scroll. */
 export function Beyond({ title, items, motion }: { title: string; items: Item[]; motion: boolean }) {
   const gallery = useRef<HTMLUListElement>(null);
   const [open, setOpen] = useState<number | null>(null);
 
   useEffect(() => {
     const el = gallery.current;
-    if (!el || !motion) return;
+    if (!el || !motion || typeof IntersectionObserver === 'undefined') return;
     let frame = 0;
-    let px = 0;
-    let py = 0;
     const paint = () => {
       frame = 0;
       const box = el.getBoundingClientRect();
       const through = (innerHeight / 2 - (box.top + box.height / 2)) / innerHeight;
       el.style.setProperty('--lab-drift', through.toFixed(3));
-      el.style.setProperty('--lab-px', px.toFixed(3));
-      el.style.setProperty('--lab-py', py.toFixed(3));
     };
     const request = () => {
       if (!frame) frame = requestAnimationFrame(paint);
     };
-    const pointer = (e: PointerEvent) => {
-      px = e.clientX / innerWidth - 0.5;
-      py = e.clientY / innerHeight - 0.5;
-      request();
-    };
     const seen = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
         addEventListener('scroll', request, { passive: true });
-        addEventListener('pointermove', pointer, { passive: true });
         request();
       } else {
         removeEventListener('scroll', request);
-        removeEventListener('pointermove', pointer);
       }
     });
     seen.observe(el);
@@ -80,18 +69,21 @@ export function Beyond({ title, items, motion }: { title: string; items: Item[];
       cancelAnimationFrame(frame);
       seen.disconnect();
       removeEventListener('scroll', request);
-      removeEventListener('pointermove', pointer);
+      el.style.removeProperty('--lab-drift');
     };
   }, [motion]);
 
   return (
-    <div className="lab-beyond">
-      <h2 className="lab-section-title">{title}</h2>
+    <div className="lab-beyond" data-reveal-group>
+      <h2 className="lab-section-title" data-reveal="line">
+        <span className="lab-reveal-line">{title}</span>
+      </h2>
       <ul className="lab-gallery" ref={gallery}>
         {items.map((item, i) => (
           <li
             key={item.mediaId + i}
             style={{ '--lab-depth': depths[i % depths.length] } as React.CSSProperties}
+            data-reveal
           >
             <button type="button" aria-haspopup="dialog" onClick={() => setOpen(i)}>
               <Image

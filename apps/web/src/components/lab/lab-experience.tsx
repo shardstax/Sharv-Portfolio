@@ -20,6 +20,8 @@ import { LabGate, rememberVisit, shouldAsk, type GateStep } from './chrome/lab-g
 import { useLabSound } from './sound';
 import { Cursor } from './chrome/cursor';
 import { contentSections, LabStore } from './lab-store';
+import { useLabMagnets } from './motion/use-lab-magnets';
+import { useLabReveal } from './motion/use-lab-reveal';
 import { detectTier, type Tier } from './quality';
 import { Hero } from './sections/hero';
 import { Portrait } from './sections/portrait';
@@ -113,6 +115,9 @@ export function LabExperience({
   const [nameReady, setNameReady] = useState(false);
   const portrait = sections.some((s) => s.key === 'portrait') ? lab.portrait : undefined;
   const { active, activeRole } = useLabScroll(root, sections, store, reduced || !tier);
+  const motion = entered && !reduced;
+  useLabReveal(root, motion);
+  useLabMagnets(root, motion && mouse);
   useLabPointer(store, !!tier && !reduced);
   const enter = useCallback(
     (withSound: boolean | null) => {
@@ -220,7 +225,14 @@ export function LabExperience({
         </CanvasBoundary>
       )}
       <div inert={!entered}>
-        <LabChrome initials={initials} sections={sections} store={store} active={active} sound={sound} />
+        <LabChrome
+          initials={initials}
+          sections={sections}
+          store={store}
+          active={active}
+          sound={sound}
+          motion={motion}
+        />
         <main id="lab-content" tabIndex={-1}>
           {sections.map(({ key, title }, i) => (
             <section
@@ -254,7 +266,7 @@ export function LabExperience({
               ) : key === 'work' ? (
                 <Work title={title} works={works} reduced={reduced || staticMode} />
               ) : key === 'beyond' ? (
-                <Beyond title={title} items={lab.beyond} motion={!staticMode && !reduced} />
+                <Beyond title={title} items={lab.beyond} motion={motion && !staticMode} />
               ) : (
                 <Contact
                   title={title}

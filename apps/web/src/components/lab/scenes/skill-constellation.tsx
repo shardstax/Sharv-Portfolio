@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { AdditiveBlending, Color, Vector2, Vector3, Vector4, type Group } from 'three';
+import { AdditiveBlending, Color, Vector3, Vector4, type Group } from 'three';
 import type { Constellation } from '../constellation';
 import type { LabStore } from '../lab-store';
 import { quality } from '../quality';
@@ -44,14 +44,14 @@ export function SkillConstellation({
   const uniforms = useMemo(
     () => ({
       uBounds: { value: new Vector4() },
-      uDisplay: { value: new Vector2() },
+      uDisplay: { value: new Vector3() },
       uPrimary: { value: new Color(primary) },
       uSecondary: { value: new Color(secondary) },
     }),
     [primary, secondary],
   );
   const scratch = useMemo(() => new Vector3(), []);
-  useFrame(({ size, gl, invalidate }, delta) => {
+  useFrame(({ size, gl, clock, invalidate }, delta) => {
     const globe = group.current;
     const view = store.constellation;
     if (!globe) return;
@@ -67,7 +67,10 @@ export function SkillConstellation({
       return;
     globe.visible = true;
     const dt = Math.min(delta, 0.05);
-    const moving = !store.reduced && view.advance(dt);
+    if (!store.reduced) {
+      view.advance(dt);
+      invalidate();
+    }
     globe.rotation.set(0.16 + view.pitch, view.yaw, -0.1, 'XYZ');
     const radius = Math.min(rect.width * 0.405, rect.height * 0.397);
     const cx = rect.width / 2,
@@ -78,7 +81,7 @@ export function SkillConstellation({
       (2 * radius) / size.width,
       (2 * radius) / size.height,
     );
-    uniforms.uDisplay.value.set(gl.getPixelRatio(), view.selected);
+    uniforms.uDisplay.value.set(gl.getPixelRatio(), view.selected, store.reduced ? 0 : clock.elapsedTime);
     view.paint?.(
       (point) => {
         scratch.fromArray(point).applyQuaternion(globe.quaternion);
@@ -87,7 +90,6 @@ export function SkillConstellation({
       rect.width,
       rect.height,
     );
-    if (moving) invalidate();
   });
   return (
     <group ref={group} visible={false}>

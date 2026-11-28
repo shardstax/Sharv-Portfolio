@@ -1,18 +1,17 @@
 import Image from 'next/image';
+import { memo, useId } from 'react';
 import { monogram, seeded, type LabWork } from '../work';
 
-/** Generated art for projects without a cover: contour lines seeded by the slug. */
+/** Nested contours share a silhouette, giving each project its own topography. */
 function Contours({ slug }: { slug: string }) {
+  const gradient = useId();
   const random = seeded(slug);
-  const lines = Array.from({ length: 9 }, (_, row) => {
-    const y = 18 + row * 9;
-    const lift = 6 + random() * 10;
-    const phase = random() * Math.PI * 2;
-    const points = Array.from({ length: 13 }, (_, i) => {
-      const x = i * 20;
-      return `${x},${(y + Math.sin(i * 0.7 + phase) * lift * (0.4 + row / 12)).toFixed(1)}`;
-    });
-    return <polyline key={row} points={points.join(' ')} style={{ opacity: 0.18 + row * 0.07 }} />;
+  const phase = random() * Math.PI * 2;
+  const twist = 0.3 + random() * 0.7;
+  const shape = Array.from({ length: 96 }, (_, i) => {
+    const a = (i / 96) * Math.PI * 2;
+    const r = 100 * (1 + 0.18 * Math.sin(3 * a + phase) + 0.09 * Math.cos(5 * a - phase));
+    return `${(Math.cos(a + twist) * r).toFixed(1)},${(Math.sin(a + twist) * r).toFixed(1)}`;
   });
   return (
     <svg
@@ -22,19 +21,30 @@ function Contours({ slug }: { slug: string }) {
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id={`lab-cover-${slug}`} x1="0" y1="0" x2="1" y2="1">
+        <polygon id={`${gradient}-contour`} points={shape.join(' ')} vectorEffect="non-scaling-stroke" />
+        <linearGradient id={gradient} x1="0" y1="1" x2="1" y2="0">
           <stop offset="0" stopColor="var(--lab-accent)" />
           <stop offset="1" stopColor="var(--lab-secondary)" />
         </linearGradient>
       </defs>
-      <g fill="none" stroke={`url(#lab-cover-${slug})`} strokeWidth="0.6">
-        {lines}
+      <g fill="none" stroke={`url(#${gradient})`} strokeWidth="1">
+        {Array.from({ length: 26 }, (_, row) => {
+          const radius = 0.05 + row * 0.04;
+          return (
+            <use
+              key={row}
+              href={`#${gradient}-contour`}
+              transform={`translate(${122 - row * 0.9} ${57 + row * 0.42}) scale(${radius * 1.24} ${radius * 0.78}) rotate(${row * 0.9})`}
+              opacity={row % 5 === 0 ? 0.85 : 0.38}
+            />
+          );
+        })}
       </g>
     </svg>
   );
 }
 
-export function WorkCover({ work }: { work: LabWork }) {
+export const WorkCover = memo(function WorkCover({ work }: { work: LabWork }) {
   return (
     <div className="lab-cover">
       {work.coverMediaId ? (
@@ -42,7 +52,7 @@ export function WorkCover({ work }: { work: LabWork }) {
           src={`/api/v1/public/media/${encodeURIComponent(work.coverMediaId)}`}
           alt={work.coverAlt ?? ''}
           fill
-          sizes="(max-width: 720px) 86vw, 440px"
+          sizes="(max-width: 720px) 86vw, 48vw"
           draggable={false}
           unoptimized
         />
@@ -56,4 +66,4 @@ export function WorkCover({ work }: { work: LabWork }) {
       )}
     </div>
   );
-}
+});
