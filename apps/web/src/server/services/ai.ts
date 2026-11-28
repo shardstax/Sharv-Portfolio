@@ -723,6 +723,32 @@ Project reference JSON: ${JSON.stringify({ title, summary })}`;
 export async function createDepthMap(body: unknown, email: string) {
   if (!aiEnabled()) fail(503, 'AI depth maps are not configured');
   const { mediaId } = validate(labDepthMapSchema, body);
+  return editPortrait({
+    mediaId,
+    prompt:
+      'Create a grayscale depth map of this portrait. Match the source aspect ratio, framing, camera angle, pose and silhouette exactly. Keep every feature aligned with the source. Encode nearest surfaces in white, farthest surfaces in black, and intermediate depths as smooth gray values. Make the entire background pure black. Use only depth for brightness. Preserve the composition without cropping, moving, adding, or removing anything.',
+    filename: 'portrait-depth-map.png',
+    altText: 'Depth map for portrait',
+    unusable: 'Image provider did not return a usable depth map',
+    email,
+  });
+}
+
+export async function editPortrait({
+  mediaId,
+  prompt,
+  filename,
+  altText,
+  unusable,
+  email,
+}: {
+  mediaId: string;
+  prompt: string;
+  filename: string;
+  altText: string;
+  unusable: string;
+  email: string;
+}) {
   return withImageRequest(async () => {
     const { bytes, mimeType } = await readMediaFile(mediaId, true);
     const form = new FormData();
@@ -730,18 +756,10 @@ export async function createDepthMap(body: unknown, email: string) {
     form.set('model', imageModel());
     form.set('quality', imageQuality());
     form.set('output_format', 'png');
-    form.set(
-      'prompt',
-      'Create a grayscale depth map of this portrait. Match the source aspect ratio, framing, camera angle, pose and silhouette exactly. Keep every feature aligned with the source. Encode nearest surfaces in white, farthest surfaces in black, and intermediate depths as smooth gray values. Make the entire background pure black. Use only depth for brightness. Preserve the composition without cropping, moving, adding, or removing anything.',
-    );
-    const unusable = 'Image provider did not return a usable depth map';
+    form.set('prompt', prompt);
     const image = await requestImage('edits', form, 'image/png', unusable);
     try {
-      return await uploadMedia(
-        new File([image], 'portrait-depth-map.png', { type: 'image/png' }),
-        'Depth map for portrait',
-        email,
-      );
+      return await uploadMedia(new File([image], filename, { type: 'image/png' }), altText, email);
     } catch (error) {
       if (error instanceof ApiError && [400, 413, 415].includes(error.status)) fail(502, unusable);
       throw error;

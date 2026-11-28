@@ -26,6 +26,7 @@ export type IdentityProps = {
   onFailure: () => void;
   onOrb: () => void;
   onNameReady: () => void;
+  onPortraitReady?: () => void;
 };
 
 export function IdentityParticles({
@@ -37,6 +38,7 @@ export function IdentityParticles({
   onFailure,
   onOrb,
   onNameReady,
+  onPortraitReady,
 }: IdentityProps) {
   const budget = quality[store.tier];
   const count = portrait ? budget.portrait : budget.name;
@@ -63,11 +65,12 @@ export function IdentityParticles({
           if (!abort.signal.aborted && result) {
             setCloud(result);
             if (!result.photo) onOrb();
+            onPortraitReady?.();
           }
         });
     }
     return () => abort.abort();
-  }, [name, family, portrait, count, onFailure, onOrb, onNameReady]);
+  }, [name, family, portrait, count, onFailure, onOrb, onNameReady, onPortraitReady]);
   const indices = useMemo(() => vertexIndex(count), [count]);
   const uniforms = useMemo(
     () => ({

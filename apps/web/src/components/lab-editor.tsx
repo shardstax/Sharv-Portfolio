@@ -3,18 +3,21 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { FieldError, fieldError } from './field-error';
+import { LabBeyondImageField } from './lab-beyond-image-field';
 import { LabMediaField, LabThumbnail } from './lab-media-field';
+import { LabMusicField } from './lab-music-field';
 import { MediaPicker } from './media-picker';
 import { RevisionHistory } from './revision-history';
 import { mutate, uploadStudioMedia, validationErrors } from '@/lib/studio-api';
-import type { LabSettings } from '@/server/validation';
+import type { LabBeyondScene, LabSettings } from '@/server/validation';
 
 type Draft = { lab: LabSettings; version: number; published: boolean };
-type Action = 'save' | 'publish' | 'upload' | 'depth';
+type Action = 'save' | 'publish' | 'upload' | 'depth' | 'beyond';
 type ProjectChoice = { slug: string; title: string; published: boolean };
 type ProjectDraft = { project: { slug: string; title: string }; published: boolean; deleted: boolean };
 
 const endpoint = '/api/v1/admin/lab';
+const beyondImageLimit = 12;
 const sectionLabels = {
   boot: 'Boot',
   hero: 'Hero',
@@ -166,6 +169,7 @@ export function LabEditor() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState('');
   const [depthError, setDepthError] = useState('');
+  const [beyondError, setBeyondError] = useState('');
   const dirty = !!form && !!draft && JSON.stringify(form) !== JSON.stringify(draft.lab);
   const busy = action !== null;
 
@@ -263,6 +267,33 @@ export function LabEditor() {
     }
   }
 
+  async function createBeyondImage(scene: LabBeyondScene, caption: string) {
+    const mediaId = form?.portrait.frontMediaId;
+    if (!form || !mediaId || busy || form.beyond.length >= beyondImageLimit) return;
+    const fallback = 'Could not create a Beyond code image.';
+    setAction('beyond');
+    setBeyondError('');
+    try {
+      const response = await mutate(endpoint + '/beyond-image', 'POST', { mediaId, scene, caption });
+      const result = (await response.json()) as {
+        id?: string;
+        altText?: string;
+        message?: string;
+        fieldErrors?: Record<string, string>;
+      };
+      if (!response.ok || !result.id || typeof result.altText !== 'string') {
+        setBeyondError(Object.values(result.fieldErrors ?? {})[0] || result.message || fallback);
+        return;
+      }
+      const item = { mediaId: result.id, caption: result.altText };
+      setForm((current) => (current ? { ...current, beyond: [...current.beyond, item] } : current));
+    } catch {
+      setBeyondError(fallback);
+    } finally {
+      setAction(null);
+    }
+  }
+
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void saveOrPublish(false);
@@ -330,6 +361,17 @@ export function LabEditor() {
                   <FieldError message={errorAt(key)} />
                 </label>
               ))}
+            </fieldset>
+            <fieldset className="studio-fieldset" disabled={busy}>
+              <legend>Music</legend>
+              <LabMusicField
+                mediaId={form.musicMediaId}
+                volume={form.musicVolume}
+                disabled={busy}
+                error={errorAt('musicMediaId')}
+                onChange={(id) => update('musicMediaId', id)}
+                onVolume={(volume) => update('musicVolume', volume)}
+              />
             </fieldset>
             <fieldset className="studio-fieldset" disabled={busy}>
               <legend>Sections</legend>
@@ -436,6 +478,12 @@ export function LabEditor() {
             <fieldset className="studio-fieldset" disabled={busy}>
               <legend>Beyond code</legend>
               <p className="studio-muted">Enable Beyond code under Sections to show these images.</p>
+              <LabBeyondImageField
+                disabled={busy || !form.portrait.frontMediaId || form.beyond.length >= beyondImageLimit}
+                creating={action === 'beyond'}
+                error={beyondError}
+                onCreate={createBeyondImage}
+              />
               {form.beyond.map((item, index) => (
                 <div className="studio-row-card" key={index}>
                   <LabThumbnail mediaId={item.mediaId} />
@@ -478,7 +526,7 @@ export function LabEditor() {
                   </div>
                 </div>
               ))}
-              {form.beyond.length < 12 && (
+              {form.beyond.length < beyondImageLimit && (
                 <MediaPicker
                   type="image"
                   label="Add image"

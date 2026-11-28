@@ -15,7 +15,7 @@ const root = () => resolve(process.env.MEDIA_STORAGE_DIR || './data/media');
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
 const labMediaReference = (id: string | Fragment) => sql`(
-  ${id} IN (r.payload#>>'{portrait,frontMediaId}', r.payload#>>'{portrait,angleMediaId}', r.payload#>>'{portrait,depthMediaId}')
+  ${id} IN (r.payload#>>'{portrait,frontMediaId}', r.payload#>>'{portrait,angleMediaId}', r.payload#>>'{portrait,depthMediaId}', r.payload->>'musicMediaId')
   OR r.payload->'beyond' @> jsonb_build_array(jsonb_build_object('mediaId', ${id}::text))
 )`;
 
@@ -114,6 +114,11 @@ export function detect(bytes: Uint8Array) {
   if (bytes.length >= 3 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) return 'image/jpeg';
   if (bytes.length >= 12 && ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return 'image/webp';
   if (bytes.length >= 5 && ascii(0, 5) === '%PDF-') return 'application/pdf';
+  // MP3: an ID3 tag, or straight into an MPEG audio frame (11 sync bits, layer III).
+  if (bytes.length >= 3 && ascii(0, 3) === 'ID3') return 'audio/mpeg';
+  if (bytes.length >= 2 && bytes[0] === 255 && (bytes[1] & 0xe6) === 0xe2) return 'audio/mpeg';
+  if (bytes.length >= 12 && ascii(4, 8) === 'ftyp' && /^(M4A |M4B |mp42|isom)$/.test(ascii(8, 12)))
+    return 'audio/mp4';
   return fail(415);
 }
 
@@ -126,7 +131,9 @@ export async function uploadMedia(file: unknown, alt: unknown, email: string) {
   if (type.startsWith('image/') && bytes.length > MAX_IMAGE_BYTES) fail(413);
   let width: number | null = null,
     height: number | null = null;
-  if (type === 'application/pdf') {
+  if (type.startsWith('audio/')) {
+    // Audio is served as uploaded; there is nothing to measure.
+  } else if (type === 'application/pdf') {
     try {
       const doc = await PDFDocument.load(bytes, { updateMetadata: false });
       const pages = doc.getPageCount();

@@ -1,21 +1,20 @@
 import Link from 'next/link';
 import type { LabSection, LabStore, SectionKey } from '../lab-store';
-import { useLabSound } from '../sound';
+import type { LabSound } from '../sound';
 
 export function LabChrome({
   initials,
   sections,
   active,
   store,
-  soundDefault,
+  sound,
 }: {
   initials: string;
   sections: LabSection[];
   active?: SectionKey;
   store: LabStore;
-  soundDefault: boolean;
+  sound: LabSound;
 }) {
-  const sound = useLabSound(soundDefault);
   const index = sections.findIndex((section) => section.key === active);
   return (
     <>

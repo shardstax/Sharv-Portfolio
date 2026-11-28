@@ -16,7 +16,8 @@ import type { ContactLinks, ExperienceEntry, SkillCategory } from '@/lib/types';
 import { buildConstellation, type LabProject } from './constellation';
 import { journeyRoles } from './journey';
 import { LabChrome } from './chrome/lab-chrome';
-import { BootScreen, rememberBoot, shouldBoot } from './chrome/boot-screen';
+import { LabGate, rememberVisit, shouldAsk, type GateStep } from './chrome/lab-gate';
+import { useLabSound } from './sound';
 import { Cursor } from './chrome/cursor';
 import { contentSections, LabStore } from './lab-store';
 import { detectTier, type Tier } from './quality';
@@ -91,9 +92,20 @@ export function LabExperience({
     .toUpperCase();
   const [tier, setTier] = useState<Tier | null>(null);
   const [ready, setReady] = useState(false);
-  const [boot, setBoot] = useState(false);
+  const [detected, setDetected] = useState(false);
+  const [fontsReady, setFontsReady] = useState(false);
+  const [portraitReady, setPortraitReady] = useState(false);
+  const [stalled, setStalled] = useState(false);
+  const [entered, setEntered] = useState(false);
+  const [gate, setGate] = useState(true);
+  const [ask, setAsk] = useState(false);
   const [bootMode] = useState(() =>
     lab.sections.some((section) => section.key === 'boot' && section.enabled) ? lab.bootMode : 'off',
+  );
+  const sound = useLabSound(
+    lab.soundDefault,
+    lab.musicMediaId ? `/api/v1/public/media/${lab.musicMediaId}` : null,
+    lab.musicVolume,
   );
   const [reduced, setReduced] = useState(true);
   const [mouse, setMouse] = useState(false);
@@ -102,19 +114,23 @@ export function LabExperience({
   const portrait = sections.some((s) => s.key === 'portrait') ? lab.portrait : undefined;
   const { active, activeRole } = useLabScroll(root, sections, store, reduced || !tier);
   useLabPointer(store, !!tier && !reduced);
-  const finishBoot = useCallback(() => {
-    rememberBoot();
-    store.update({ booting: false });
-    setBoot(false);
-    store.invalidate?.();
-  }, [store]);
+  const enter = useCallback(
+    (withSound: boolean | null) => {
+      if (withSound !== null) sound.choose(withSound);
+      rememberVisit();
+      store.update({ booting: false });
+      setEntered(true);
+      store.invalidate?.();
+      window.setTimeout(() => setGate(false), 900);
+    },
+    [sound, store],
+  );
   const onReady = useCallback(() => setReady(true), []);
   const onFailure = useCallback(() => {
-    store.update({ booting: false });
     setTier(null);
     setReady(true);
-    setBoot(false);
-  }, [store]);
+  }, []);
+  const onPortraitReady = useCallback(() => setPortraitReady(true), []);
   const onOrb = useCallback(() => setOrb(true), []);
   const onNameReady = useCallback(() => setNameReady(true), []);
   useEffect(() => {
@@ -125,10 +141,6 @@ export function LabExperience({
       store.update({ reduced: motion.matches });
       setReduced(motion.matches);
       setMouse(fine.matches);
-      if (motion.matches) {
-        store.update({ booting: false });
-        setBoot(false);
-      }
       store.invalidate?.();
     };
     queueMicrotask(() => {
@@ -138,21 +150,37 @@ export function LabExperience({
       try {
         detected = detectTier();
       } catch {}
-      const booting = !!detected && !motion.matches && shouldBoot(bootMode);
-      store.update({ tier: detected ?? 'low', booting });
+      // Nothing animates until the visitor is through the gate.
+      store.update({ tier: detected ?? 'low', booting: true });
       setTier(detected);
-      setBoot(booting);
+      setAsk(shouldAsk(bootMode));
+      setDetected(true);
       setReady(!detected);
     });
+    document.fonts.ready.then(() => !cancelled && setFontsReady(true));
+    // Never hold anyone at the door: after a while the gate opens with whatever has loaded.
+    const patience = window.setTimeout(() => !cancelled && setStalled(true), 15000);
     motion.addEventListener('change', preferences);
     fine.addEventListener('change', preferences);
     return () => {
       cancelled = true;
+      clearTimeout(patience);
       motion.removeEventListener('change', preferences);
       fine.removeEventListener('change', preferences);
     };
   }, [bootMode, store]);
   const staticMode = !tier || !ready;
+  const steps: GateStep[] = [
+    { label: 'Loading type', done: fontsReady },
+    ...(tier
+      ? [
+          { label: 'Gathering light for the name', done: nameReady },
+          ...(portrait?.frontMediaId ? [{ label: 'Sampling the portrait', done: portraitReady }] : []),
+          { label: 'Warming up the scene', done: ready },
+        ]
+      : []),
+  ];
+  const gateReady = detected && (stalled || steps.every((step) => step.done));
   return (
     <div
       className={`lab ${fonts}`}
@@ -162,8 +190,14 @@ export function LabExperience({
       data-lab-ready={ready}
       data-enhanced={!staticMode}
       data-particle-name={!staticMode && nameReady}
+      data-entered={entered}
       style={{ '--lab-accent': lab.accent, '--lab-secondary': lab.accentSecondary } as CSSProperties}
     >
+      <noscript>
+        <style>
+          {'.lab .lab-gate{display:none}.lab[data-entered] :is(main,.lab-name,.lab-bar){visibility:visible}'}
+        </style>
+      </noscript>
       <div className="lab-stars" aria-hidden="true" />
       {tier && (
         <CanvasBoundary onFailure={onFailure}>
@@ -181,17 +215,12 @@ export function LabExperience({
             onFailure={onFailure}
             onOrb={onOrb}
             onNameReady={onNameReady}
+            onPortraitReady={onPortraitReady}
           />
         </CanvasBoundary>
       )}
-      <div inert={boot}>
-        <LabChrome
-          initials={initials}
-          sections={sections}
-          store={store}
-          active={active}
-          soundDefault={lab.soundDefault}
-        />
+      <div inert={!entered}>
+        <LabChrome initials={initials} sections={sections} store={store} active={active} sound={sound} />
         <main id="lab-content" tabIndex={-1}>
           {sections.map(({ key, title }, i) => (
             <section
@@ -241,7 +270,7 @@ export function LabExperience({
           ))}
         </main>
       </div>
-      {boot && <BootScreen initials={initials} onFinish={finishBoot} />}
+      {gate && <LabGate initials={initials} steps={steps} ready={gateReady} ask={ask} onEnter={enter} />}
       {tier && mouse && !reduced && <Cursor />}
     </div>
   );

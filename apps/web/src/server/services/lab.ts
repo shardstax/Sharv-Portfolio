@@ -1,10 +1,59 @@
 import 'server-only';
 import { sql } from '../db';
 import { fail, invalid } from '../http';
-import { labSchema, shape, validate, type LabSettings } from '../validation';
+import {
+  labBeyondImageSchema,
+  labSchema,
+  shape,
+  validate,
+  type LabBeyondScene,
+  type LabSettings,
+} from '../validation';
+import { aiEnabled, editPortrait } from './ai';
 import { actorId, audit, IMAGE_TYPES, newRevision } from './content';
 
 type Tx = typeof sql;
+
+const beyondScenes = {
+  desk: {
+    direction: 'Working at a desk with code on a monitor in warm evening light.',
+    altText: 'Working at a desk in warm evening light',
+  },
+  whiteboard: {
+    direction: 'Sketching a system architecture on a whiteboard using unlabeled shapes and arrows.',
+    altText: 'Sketching system architecture on a whiteboard',
+  },
+  walk: {
+    direction: 'Walking through a city street at dusk in a candid moment.',
+    altText: 'Walking through a city street at dusk',
+  },
+  coffee: {
+    direction: 'Reading by a café window in soft morning light.',
+    altText: 'Reading by a café window',
+  },
+  trek: {
+    direction: 'Hiking on a mountain trail at sunrise.',
+    altText: 'Hiking on a mountain trail at sunrise',
+  },
+  music: {
+    direction: 'Relaxing at home with headphones on.',
+    altText: 'Relaxing at home with headphones on',
+  },
+} satisfies Record<LabBeyondScene, { direction: string; altText: string }>;
+
+export async function createBeyondImage(body: unknown, email: string) {
+  const { mediaId, scene, caption } = validate(labBeyondImageSchema, body);
+  if (!aiEnabled()) fail(503, 'AI image creation is not configured');
+  const { direction, altText } = beyondScenes[scene];
+  return editPortrait({
+    mediaId,
+    prompt: `${direction} Keep the same person, face and hairstyle exactly as in the reference photo. Use photorealistic, natural candid photography. No text, no logos, no watermarks.`,
+    filename: `beyond-${scene}.png`,
+    altText: caption.trim() || altText,
+    unusable: 'Image provider did not return a usable Beyond code image',
+    email,
+  });
+}
 
 export async function publishedLab(): Promise<LabSettings> {
   const [row] =

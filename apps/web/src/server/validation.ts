@@ -344,6 +344,9 @@ export const labSchema = z
       ),
     bootMode: z.enum(['first-visit', 'every-visit', 'off']).default('first-visit'),
     soundDefault: z.boolean().default(false),
+    /** An uploaded MP3 or M4A that plays once a visitor enters with sound. */
+    musicMediaId: optionalUuid.default(null),
+    musicVolume: z.number().min(0).max(1).default(0.55),
     accent: z.string().regex(hexColor, 'Use a hex color such as #8b5cf6').default('#8b5cf6'),
     accentSecondary: z.string().regex(hexColor, 'Use a hex color such as #22d3ee').default('#22d3ee'),
     copy: z
@@ -406,6 +409,12 @@ export const labSchema = z
 
 export const labDepthMapSchema = z.object({ mediaId: requiredUuid });
 
+export const labBeyondImageSchema = z.object({
+  mediaId: requiredUuid,
+  scene: z.enum(['desk', 'whiteboard', 'walk', 'coffee', 'trek', 'music']),
+  caption: labText(160),
+});
+
 export const loginSchema = z.object({
   email: requiredText(254, { email: true }),
   password: requiredText(128),
@@ -415,6 +424,7 @@ export type ProfileData = z.infer<typeof profileSchema>;
 export type ProjectData = z.infer<typeof projectSchema>;
 export type SiteConfigData = z.infer<typeof siteConfigSchema>;
 export type LabSettings = z.infer<typeof labSchema>;
+export type LabBeyondScene = z.infer<typeof labBeyondImageSchema>['scene'];
 
 export const SECTION_SCHEMAS = {
   experience: experienceSchema,

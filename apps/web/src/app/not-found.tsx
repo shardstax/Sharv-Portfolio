@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import './globals.css';
+import './site.css';
 import { ArrowLeft } from '@/components/site/icons';
 
 export default function NotFound() {

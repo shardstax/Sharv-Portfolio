@@ -10,10 +10,28 @@ const subscribe = (notify: () => void) => {
   };
 };
 
+/** Seconds for music to swell in or fall away. */
+const FADE = 1.6;
+
+/**
+ * The Lab's sound. With a soundtrack set in Studio it plays that, looping, with gentle fades;
+ * without one it hums a quiet two-oscillator tone over soft noise. Interface ticks sit on their
+ * own quiet channel either way. Nothing starts until a visitor's gesture allows audio.
+ */
 class Soundscape {
   private context?: AudioContext;
-  private master?: GainNode;
+  private effects?: GainNode;
+  private music?: GainNode;
+  private track?: HTMLAudioElement;
+  private source: string | null = null;
+  private level = 0.55;
+  private on = false;
   preference?: boolean;
+
+  configure(source: string | null, level: number) {
+    this.source = source;
+    this.level = level;
+  }
 
   setPreference(enabled: boolean) {
     this.preference = enabled;
@@ -30,41 +48,75 @@ class Soundscape {
     if (!this.context) {
       const ctx = new AudioContext();
       this.context = ctx;
-      const gain = ctx.createGain();
-      this.master = gain;
-      gain.gain.value = 0;
-      gain.connect(ctx.destination);
-      for (const detune of [-5, 5]) {
-        const sine = ctx.createOscillator();
-        sine.frequency.value = 110;
-        sine.detune.value = detune;
-        sine.connect(gain);
-        sine.start();
-      }
-      const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-      const samples = buffer.getChannelData(0);
-      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-      const noise = ctx.createBufferSource();
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.value = 460;
-      noise.buffer = buffer;
-      noise.loop = true;
-      noise.connect(filter).connect(gain);
-      noise.start();
+      this.effects = ctx.createGain();
+      this.effects.gain.value = 0;
+      this.effects.connect(ctx.destination);
+      this.music = ctx.createGain();
+      this.music.gain.value = 0;
+      this.music.connect(ctx.destination);
+      if (this.source) this.loadTrack(ctx, this.source);
+      else this.hum(ctx);
     }
     if (this.context.state === 'suspended') void this.context.resume().catch(() => {});
+    if (this.track?.paused) void this.track.play().catch(() => {});
     this.volume(true);
   }
 
+  private loadTrack(ctx: AudioContext, source: string) {
+    const track = new Audio(source);
+    track.loop = true;
+    track.preload = 'auto';
+    this.track = track;
+    ctx.createMediaElementSource(track).connect(this.music!);
+  }
+
+  private hum(ctx: AudioContext) {
+    for (const detune of [-5, 5]) {
+      const sine = ctx.createOscillator();
+      sine.frequency.value = 110;
+      sine.detune.value = detune;
+      sine.connect(this.music!);
+      sine.start();
+    }
+    const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    const noise = ctx.createBufferSource();
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 460;
+    noise.buffer = buffer;
+    noise.loop = true;
+    noise.connect(filter).connect(this.music!);
+    noise.start();
+  }
+
   volume(enabled: boolean) {
-    if (this.context && this.master)
-      this.master.gain.setTargetAtTime(enabled ? 0.011 : 0, this.context.currentTime, 0.12);
+    this.on = enabled;
+    const ctx = this.context;
+    if (!ctx || !this.music || !this.effects) return;
+    const now = ctx.currentTime;
+    const target = enabled ? (this.track ? this.level : 0.011) : 0;
+    this.music.gain.cancelScheduledValues(now);
+    this.music.gain.setValueAtTime(this.music.gain.value, now);
+    this.music.gain.linearRampToValueAtTime(target, now + FADE);
+    this.effects.gain.setTargetAtTime(enabled ? 0.011 : 0, now, 0.12);
+    if (this.track && !enabled) {
+      const track = this.track;
+      window.setTimeout(() => !this.on && track.pause(), FADE * 1000 + 50);
+    }
+  }
+
+  /** Pauses while the tab is hidden, so music never plays to nobody. */
+  visible(shown: boolean) {
+    if (!this.on || !this.track) return;
+    if (shown) void this.track.play().catch(() => {});
+    else this.track.pause();
   }
 
   tick() {
     const ctx = this.context;
-    if (!ctx || ctx.state !== 'running' || !this.master) return;
+    if (!ctx || ctx.state !== 'running' || !this.effects) return;
     const oscillator = ctx.createOscillator();
     const envelope = ctx.createGain();
     const now = ctx.currentTime;
@@ -72,7 +124,7 @@ class Soundscape {
     oscillator.frequency.exponentialRampToValueAtTime(480, now + 0.06);
     envelope.gain.setValueAtTime(0.65, now);
     envelope.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
-    oscillator.connect(envelope).connect(this.master);
+    oscillator.connect(envelope).connect(this.effects);
     oscillator.onended = () => {
       oscillator.disconnect();
       envelope.disconnect();
@@ -82,14 +134,18 @@ class Soundscape {
   }
 
   close() {
+    this.track?.pause();
     if (this.context) void this.context.close().catch(() => {});
     this.context = undefined;
-    this.master = undefined;
+    this.track = undefined;
   }
 }
 
-export function useLabSound(defaultOn: boolean) {
+export type LabSound = ReturnType<typeof useLabSound>;
+
+export function useLabSound(defaultOn: boolean, music: string | null, level: number) {
   const sound = useMemo(() => new Soundscape(), []);
+  useEffect(() => sound.configure(music, level), [sound, music, level]);
   const read = () => {
     try {
       const saved = localStorage.getItem(key);
@@ -99,6 +155,11 @@ export function useLabSound(defaultOn: boolean) {
   };
   const enabled = useSyncExternalStore(subscribe, read, () => defaultOn);
   useEffect(() => () => sound.close(), [sound]);
+  useEffect(() => {
+    const visibility = () => sound.visible(document.visibilityState === 'visible');
+    document.addEventListener('visibilitychange', visibility);
+    return () => document.removeEventListener('visibilitychange', visibility);
+  }, [sound]);
   useEffect(() => {
     sound.volume(enabled);
     if (!enabled) return;
@@ -127,11 +188,13 @@ export function useLabSound(defaultOn: boolean) {
       window.removeEventListener('click', tick);
     };
   }, [enabled, sound]);
-  return {
-    enabled,
-    toggle: () => {
-      const next = !read();
-      sound.setPreference(next);
-    },
-  };
+  return useMemo(
+    () => ({
+      enabled,
+      toggle: () => sound.setPreference(!enabled),
+      /** Called from the enter button's click, so browsers allow the audio to start. */
+      choose: (on: boolean) => sound.setPreference(on),
+    }),
+    [enabled, sound],
+  );
 }

@@ -455,6 +455,37 @@ describe('API', { skip }, () => {
     assert.ok((await owner.req('GET', '/admin/audit')).json.length > 0);
   });
 
+  test('Lab Beyond code image requests require an owner, CSRF, and valid input', async () => {
+    const path = '/admin/lab/beyond-image';
+    const mediaId = '00000000-0000-4000-8000-000000000000';
+    const body = { mediaId, scene: 'desk' };
+    const anon = new Client();
+    await anon.refresh();
+    assert.equal((await anon.req('POST', path, { body })).status, 401);
+    assert.equal((await owner.req('POST', path, { body, csrf: false })).status, 403);
+
+    const unknownScene = await owner.req('POST', path, { body: { ...body, scene: 'unknown' } });
+    assert.equal(unknownScene.status, 400);
+    assert.ok(unknownScene.json.fieldErrors.scene);
+
+    const missingMedia = await owner.req('POST', path, { body: { scene: 'desk' } });
+    assert.equal(missingMedia.status, 400);
+    assert.ok(missingMedia.json.fieldErrors.mediaId);
+
+    const longCaption = await owner.req('POST', path, { body: { ...body, caption: 'x'.repeat(161) } });
+    assert.equal(longCaption.status, 400);
+    assert.ok(longCaption.json.fieldErrors.caption);
+
+    if (!(await owner.req('GET', '/admin/cover-generation')).json.enabled) {
+      const unavailable = await owner.req('POST', path, { body });
+      const depthMap = await owner.req('POST', '/admin/lab/depth-map', { body: { mediaId } });
+      assert.equal(unavailable.status, 503);
+      assert.equal(depthMap.status, unavailable.status);
+      assert.deepEqual(Object.keys(unavailable.json), Object.keys(depthMap.json));
+      assert.equal(typeof unavailable.json.message, 'string');
+    }
+  });
+
   test('Lab settings: validate, save, publish media, and restore history', async () => {
     const anon = new Client();
     assert.equal((await anon.req('GET', '/admin/lab')).status, 401);

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { StudioNavigation } from '@/components/studio-navigation';
-import '../studio.css';
+import '../../studio.css';
 
 export const metadata: Metadata = { title: 'Studio', robots: { index: false, follow: false } };
 

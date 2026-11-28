@@ -8,7 +8,7 @@ export function MediaPicker({
   disabled = false,
   label = 'Choose from library',
 }: {
-  type: 'image' | 'pdf';
+  type: 'image' | 'pdf' | 'audio';
   onSelect: (asset: Asset) => void;
   disabled?: boolean;
   label?: string;
@@ -28,7 +28,10 @@ export function MediaPicker({
   }, [open, page]);
   const visible = items.filter(
     (a) =>
-      !a.deleted && (type === 'image' ? a.mimeType.startsWith('image/') : a.mimeType === 'application/pdf'),
+      !a.deleted &&
+      (type === 'pdf'
+        ? a.mimeType === 'application/pdf'
+        : a.mimeType.startsWith(type === 'image' ? 'image/' : 'audio/')),
   );
   return (
     <div className="media-picker">
@@ -60,7 +63,9 @@ export function MediaPicker({
                       />
                     </span>
                   ) : (
-                    <span className="media-picker-pdf">PDF</span>
+                    <span className="media-picker-pdf">
+                      {asset.mimeType.startsWith('audio/') ? 'Audio' : 'PDF'}
+                    </span>
                   )}
                   <span>{asset.originalName}</span>
                 </button>

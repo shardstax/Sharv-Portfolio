@@ -88,7 +88,7 @@ export function MediaLibrary() {
           File
           <input
             type="file"
-            accept="image/jpeg,image/png,image/webp,application/pdf"
+            accept="image/jpeg,image/png,image/webp,application/pdf,audio/mpeg,audio/mp4,.mp3,.m4a"
             onChange={(e) => setFile(e.target.files?.[0] || null)}
             required
           />
@@ -175,7 +175,13 @@ function MediaCard({ asset, onChange }: { asset: Asset; onChange: () => void }) 
         </div>
       ) : (
         <div className="media-placeholder">
-          {asset.deleted ? 'Removed' : asset.mimeType === 'application/pdf' ? 'PDF' : 'Image'}
+          {asset.deleted
+            ? 'Removed'
+            : asset.mimeType === 'application/pdf'
+              ? 'PDF'
+              : asset.mimeType.startsWith('audio/')
+                ? 'Audio'
+                : 'Image'}
         </div>
       )}
       <strong>{asset.originalName}</strong>
