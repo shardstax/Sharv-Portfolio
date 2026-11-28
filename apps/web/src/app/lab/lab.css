@@ -141,8 +141,7 @@
   text-transform: inherit;
 }
 .lab .lab-return {
-  background: rgba(255, 255, 255, 0.03);
-  backdrop-filter: blur(14px);
+  background: rgba(10, 12, 20, 0.72);
   box-shadow: inset 0 1px 0 rgba(232, 236, 255, 0.05);
   padding: 9px 14px;
   border: 1px solid #ffffff26;
@@ -409,18 +408,6 @@
   bottom: clamp(18px, 2.6vh, 30px);
   right: var(--lab-inset);
 }
-.lab .lab-placeholder {
-  display: flex;
-  align-items: center;
-}
-.lab .lab-placeholder h2 {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  font-size: clamp(48px, 7vw, 120px);
-  font-weight: 500;
-  letter-spacing: -0.055em;
-  line-height: 1;
-}
 .lab .lab-section-title {
   font-size: clamp(48px, 6.2vw, 110px);
   line-height: 0.98;
@@ -452,8 +439,7 @@
   border-radius: 14px;
   background:
     linear-gradient(125deg, color-mix(in srgb, var(--lab-accent) 7%, transparent), transparent 54%),
-    rgba(255, 255, 255, 0.03);
-  backdrop-filter: blur(14px);
+    rgba(9, 11, 18, 0.84);
   box-shadow: inset 0 1px 0 rgba(232, 236, 255, 0.06);
   overflow-wrap: anywhere;
 }
@@ -826,8 +812,7 @@
     max-width: 80%;
     text-align: center;
   }
-  .lab .lab-hero-copy,
-  .lab .lab-placeholder {
+  .lab .lab-hero-copy {
     padding-right: 32px;
   }
   .lab .lab-portrait-stage {

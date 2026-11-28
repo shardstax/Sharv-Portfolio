@@ -5,6 +5,7 @@ import type { Constellation } from '../constellation';
 import type { LabStore } from '../lab-store';
 import { quality } from '../quality';
 import { gridFragment, gridVertex, starFragment, starVertex } from '../shaders/constellation';
+import { vertexIndex } from './vertex-index';
 
 function greatCircles(segments: number) {
   const points: number[] = [];
@@ -35,6 +36,7 @@ export function SkillConstellation({
   const group = useRef<Group>(null);
   const grid = useMemo(() => greatCircles(quality[store.tier].gridSegments), [store.tier]);
   const positions = useMemo(() => new Float32Array(model.stars.flatMap((s) => s.point)), [model]);
+  const indices = useMemo(() => vertexIndex(model.stars.length), [model]);
   const signatures = useMemo(
     () => new Float32Array(model.stars.flatMap((s) => [model.clusters[s.group].tint, Number(s.primary)])),
     [model],
@@ -106,6 +108,7 @@ export function SkillConstellation({
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[positions, 3]} />
           <bufferAttribute attach="attributes-signature" args={[signatures, 2]} />
+          <bufferAttribute attach="attributes-aIndex" args={[indices, 1]} />
         </bufferGeometry>
         <shaderMaterial
           uniforms={uniforms}

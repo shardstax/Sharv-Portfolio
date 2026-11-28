@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Bloom, ChromaticAberration, EffectComposer, Noise, Vignette } from '@react-three/postprocessing';
 import { BlendFunction, type ChromaticAberrationEffect } from 'postprocessing';
-import { HalfFloatType, UnsignedByteType } from 'three';
+import { HalfFloatType, UnsignedByteType, WebGLRenderTarget, type Object3D, type WebGLRenderer } from 'three';
 import { type LabStore } from './lab-store';
 import { quality } from './quality';
 import { IdentityParticles, type IdentityProps } from './scenes/identity-particles';
@@ -12,6 +12,11 @@ import { LightRibbons } from './scenes/light-ribbons';
 import type { Constellation } from './constellation';
 import { ExperienceBeam } from './scenes/experience-beam';
 import { SkillConstellation } from './scenes/skill-constellation';
+import { ContactFlow } from './scenes/contact-flow';
+
+/** The colour format the effect composer renders the scene into. */
+const sceneBufferType = (gl: WebGLRenderer) =>
+  gl.extensions.has('EXT_color_buffer_float') ? HalfFloatType : UnsignedByteType;
 
 function FrameEvents({
   store,
@@ -24,6 +29,7 @@ function FrameEvents({
 }) {
   const { gl, invalidate } = useThree();
   const ready = useRef(false);
+  const warmed = useRef(false);
   useEffect(() => {
     const canvas = gl.domElement;
     const lost = (e: Event) => {
@@ -38,7 +44,29 @@ function FrameEvents({
       store.update({ invalidate: null });
     };
   }, [gl, invalidate, store, onFailure]);
-  useFrame(() => {
+  useFrame(({ scene, camera }) => {
+    // Draw every scene once into a 1×1 target up front, including those still hidden below the
+    // fold. ANGLE on Direct3D builds a program's pixel shader for each target format at its first
+    // draw, which otherwise freezes the page for seconds the first time a section comes into
+    // view. The target matches the format the effect composer renders the scene into.
+    if (!warmed.current && gl.info.render.frame > 0) {
+      warmed.current = true;
+      const hidden: Object3D[] = [];
+      scene.traverse((object) => {
+        if (!object.visible) {
+          hidden.push(object);
+          object.visible = true;
+        }
+      });
+      const target = new WebGLRenderTarget(1, 1, { type: sceneBufferType(gl), depthBuffer: false });
+      const previous = gl.getRenderTarget();
+      gl.setRenderTarget(target);
+      gl.render(scene, camera);
+      gl.setRenderTarget(previous);
+      target.dispose();
+      hidden.forEach((object) => (object.visible = false));
+      invalidate();
+    }
     if (!ready.current && gl.info.render.frame > 0) {
       ready.current = true;
       onReady();
@@ -52,7 +80,7 @@ function FrameEvents({
 function Optics({ store }: { store: LabStore }) {
   const settings = quality[store.tier];
   const gl = useThree((state) => state.gl);
-  const frameBufferType = gl.extensions.has('EXT_color_buffer_float') ? HalfFloatType : UnsignedByteType;
+  const frameBufferType = sceneBufferType(gl);
   const aberration = useRef<ChromaticAberrationEffect>(null);
   useFrame(() => {
     if (!aberration.current) return;
@@ -81,12 +109,14 @@ export default function LabCanvas({
   onReady,
   roleCount,
   constellation,
+  contact,
   ...props
 }: IdentityProps & {
   secondary: string;
   onReady: () => void;
   roleCount: number;
   constellation?: Constellation;
+  contact: boolean;
 }) {
   const { store } = props;
   return (
@@ -113,6 +143,7 @@ export default function LabCanvas({
             secondary={secondary}
           />
         )}
+        {contact && <ContactFlow store={store} primary={props.accent} secondary={secondary} />}
         <Optics store={store} />
       </Canvas>
     </div>

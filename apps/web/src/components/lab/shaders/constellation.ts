@@ -7,13 +7,14 @@ vec4 projectStar(vec3 point) {
 export const starVertex = /* glsl */ `
 ${projection}
 attribute vec2 signature;
+attribute float aIndex;
 uniform vec2 uDisplay;
 uniform vec3 uPrimary, uSecondary;
 varying vec3 vColor;
 varying float vDepth;
 void main() {
   vec3 p = mat3(modelMatrix)*position;
-  float selected = 1.-step(0.5,abs(float(gl_VertexID)-uDisplay.y));
+  float selected = 1.-step(0.5,abs(aIndex-uDisplay.y));
   vDepth = 0.54 + p.z*0.28 + selected*0.3;
   vColor = mix(uPrimary,uSecondary,signature.x);
   gl_PointSize = (12.+signature.y*6.+selected*13.) * (0.78+0.22*p.z) * uDisplay.x;

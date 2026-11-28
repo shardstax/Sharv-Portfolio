@@ -82,7 +82,7 @@ export const getLabData = cache(async () => {
     getIdentity(),
     getProjects(),
     getSections(),
-    lab.projects.length ? null : getSiteConfig(),
+    getSiteConfig(),
   ]);
   if (!identity) return null;
   let lineup = projects ?? [];
@@ -95,6 +95,7 @@ export const getLabData = cache(async () => {
   return {
     lab,
     ...identity,
+    contactForm: config?.contactForm !== false,
     projects: lineup,
     experience: sections?.experience ?? [],
     skills: sections?.skills ?? [],

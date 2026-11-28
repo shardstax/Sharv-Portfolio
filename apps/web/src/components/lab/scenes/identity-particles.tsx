@@ -14,6 +14,8 @@ import { quality } from '../quality';
 import type { LabStore } from '../lab-store';
 import { identityVertex, identityFragment } from '../shaders/identity';
 import { sampleName, sampleOrb, samplePortrait } from './identity-samples';
+import { vertexIndex } from './vertex-index';
+import { PortraitStill } from './portrait-still';
 
 export type IdentityProps = {
   name: string;
@@ -66,6 +68,7 @@ export function IdentityParticles({
     }
     return () => abort.abort();
   }, [name, family, portrait, count, onFailure, onOrb, onNameReady]);
+  const indices = useMemo(() => vertexIndex(count), [count]);
   const uniforms = useMemo(
     () => ({
       uNameLayout: { value: new Vector3() },
@@ -74,6 +77,7 @@ export function IdentityParticles({
       uPointer: { value: new Vector2() },
       uRotation: { value: new Vector2() },
       uMorph: { value: 0 },
+      uTurn: { value: 0 },
       uIntro: { value: 0 },
       uScatter: { value: 0 },
       uMotion: { value: 0 },
@@ -105,7 +109,11 @@ export function IdentityParticles({
     const hasFace = cloud?.photo;
     u.uPhotoAspect.value = cloud?.photo ? cloud.aspect : 0;
     const faceWidth = mobile ? w * 0.78 : w * (hasFace ? 0.44 : 0.6);
-    const faceHeight = Math.min(h * (mobile ? 0.38 : 0.68), faceWidth / (cloud?.aspect ?? 1));
+    // A slow push-in as the portrait section scrolls through, then a gentle pull back.
+    const zoom = !store.reduced
+      ? 0.9 + 0.16 * Math.sin(Math.PI * MathUtils.clamp(face?.progress ?? 0.5, 0, 1))
+      : 1;
+    const faceHeight = Math.min(h * (mobile ? 0.38 : 0.68), faceWidth / (cloud?.aspect ?? 1)) * zoom;
     const nameDensity = (((nameWidth / w) * size.width) / 1150) * Math.sqrt(24000 / budget.name);
     const faceDensity = (((faceHeight / h) * size.height) / 580) * Math.sqrt(90000 / budget.portrait);
     u.uDensity.value = MathUtils.clamp(MathUtils.lerp(nameDensity, faceDensity, morph), 0.52, 1.8);
@@ -117,14 +125,18 @@ export function IdentityParticles({
     u.uPush.value = MathUtils.lerp(u.uPush.value, motion && pointer.inside ? 1 : 0, k);
     u.uRotation.value.x = MathUtils.lerp(
       u.uRotation.value.x,
-      motion && pointer.inside ? (pointer.x * Math.PI) / 15 : 0,
+      motion && pointer.inside ? (pointer.x * Math.PI) / 70 : 0,
       k,
     );
     u.uRotation.value.y = MathUtils.lerp(
       u.uRotation.value.y,
-      motion && pointer.inside ? (-pointer.y * Math.PI) / 30 : 0,
+      motion && pointer.inside ? (-pointer.y * Math.PI) / 110 : 0,
       k,
     );
+    // Pointing left turns the head toward the three-quarter photo.
+    // The turn snaps rather than following the pointer, so the in-between scan only flashes by.
+    const turn = motion && pointer.inside && cloud?.turnColors && pointer.x < -0.33 ? 1 : 0;
+    u.uTurn.value = MathUtils.lerp(u.uTurn.value, turn, k * 0.45);
     u.uScatter.value = MathUtils.lerp(u.uScatter.value, motion && pointer.pressed ? 1 : 0, k);
     if (!store.booting) introTime.current += Math.min(delta, 0.1);
     u.uIntro.value = motion ? MathUtils.smootherstep(introTime.current, 0, 1.6) : 1;
@@ -137,24 +149,36 @@ export function IdentityParticles({
   });
   if (!letters) return null;
   return (
-    <points ref={points} frustumCulled={false}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[letters.positions, 3]} />
-        <bufferAttribute
-          attach="attributes-portraitPosition"
-          args={[cloud?.positions ?? letters.positions, 3]}
+    <>
+      <points ref={points} frustumCulled={false}>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[letters.positions, 3]} />
+          <bufferAttribute
+            attach="attributes-portraitPosition"
+            args={[cloud?.positions ?? letters.positions, 3]}
+          />
+          <bufferAttribute attach="attributes-portraitColor" args={[cloud?.colors ?? letters.positions, 3]} />
+          <bufferAttribute
+            attach="attributes-turnPosition"
+            args={[cloud?.turnPositions ?? cloud?.positions ?? letters.positions, 3]}
+          />
+          <bufferAttribute
+            attach="attributes-turnColor"
+            args={[cloud?.turnColors ?? cloud?.colors ?? letters.positions, 3]}
+          />
+          <bufferAttribute attach="attributes-aIndex" args={[indices, 1]} />
+        </bufferGeometry>
+        <shaderMaterial
+          ref={material}
+          uniforms={uniforms}
+          vertexShader={identityVertex}
+          fragmentShader={identityFragment}
+          transparent
+          depthWrite={false}
+          blending={AdditiveBlending}
         />
-        <bufferAttribute attach="attributes-portraitColor" args={[cloud?.colors ?? letters.positions, 3]} />
-      </bufferGeometry>
-      <shaderMaterial
-        ref={material}
-        uniforms={uniforms}
-        vertexShader={identityVertex}
-        fragmentShader={identityFragment}
-        transparent
-        depthWrite={false}
-        blending={AdditiveBlending}
-      />
-    </points>
+      </points>
+      {cloud?.still && <PortraitStill still={cloud.still} shared={uniforms} />}
+    </>
   );
 }

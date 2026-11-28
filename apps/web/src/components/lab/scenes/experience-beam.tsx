@@ -4,6 +4,11 @@ import { AdditiveBlending, Color, Vector3, Vector4, type BufferAttribute, type G
 import type { LabStore } from '../lab-store';
 import { quality } from '../quality';
 import { beamFragment, beamVertex, emberFragment, emberVertex } from '../shaders/journey';
+import { vertexIndex } from './vertex-index';
+
+/** One unit quad, drawn once per ember. */
+const quad = new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]);
+const corners = new Uint16Array([0, 1, 2, 0, 2, 3]);
 
 export function ExperienceBeam({
   store,
@@ -22,6 +27,7 @@ export function ExperienceBeam({
     () => new Float32Array((count + quality[store.tier].beamDust) * 3),
     [count, store.tier],
   );
+  const indices = useMemo(() => vertexIndex(positions.length / 3), [positions]);
   const uniforms = useMemo(
     () => ({
       uFrame: { value: new Vector4() },
@@ -69,10 +75,13 @@ export function ExperienceBeam({
           blending={AdditiveBlending}
         />
       </mesh>
-      <points frustumCulled={false}>
-        <bufferGeometry>
-          <bufferAttribute ref={offsets} attach="attributes-position" args={[positions, 3]} />
-        </bufferGeometry>
+      <mesh frustumCulled={false}>
+        <instancedBufferGeometry instanceCount={positions.length / 3}>
+          <bufferAttribute attach="attributes-position" args={[quad, 3]} />
+          <bufferAttribute attach="index" args={[corners, 1]} />
+          <instancedBufferAttribute ref={offsets} attach="attributes-aOffset" args={[positions, 3]} />
+          <instancedBufferAttribute attach="attributes-aIndex" args={[indices, 1]} />
+        </instancedBufferGeometry>
         <shaderMaterial
           uniforms={uniforms}
           vertexShader={emberVertex}
@@ -81,7 +90,7 @@ export function ExperienceBeam({
           depthWrite={false}
           blending={AdditiveBlending}
         />
-      </points>
+      </mesh>
     </group>
   );
 }
