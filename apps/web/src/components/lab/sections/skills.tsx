@@ -3,6 +3,10 @@ import type { Constellation } from '../constellation';
 import type { LabStore } from '../lab-store';
 import { SkillMap } from './skill-map';
 
+const pad = (value: number) => String(value).padStart(2, '0');
+const usage = (projects: number) =>
+  projects ? `${projects} project${projects === 1 ? '' : 's'}` : 'Toolkit';
+
 export function Skills({
   title,
   model,
@@ -84,11 +88,22 @@ export function Skills({
                   key={i}
                   type="button"
                   aria-pressed={group === i}
-                  style={{ '--lab-tint': `${c.tint * 100}%` } as CSSProperties}
+                  style={
+                    {
+                      '--lab-tint': `${c.tint * 100}%`,
+                      '--lab-share': `${(100 * c.stars.length) / model.stars.length}%`,
+                    } as CSSProperties
+                  }
                   onClick={() => choose(c.stars[0].index)}
                   onBlur={() => setEngaged(false)}
                 >
-                  {c.name}
+                  <span className="lab-category-index" aria-hidden="true">
+                    {pad(i + 1)}
+                  </span>
+                  <span className="lab-category-name">{c.name}</span>
+                  <span className="lab-category-count">
+                    {c.stars.length} <span className="lab-sr">skills</span>
+                  </span>
                 </button>
               ))}
             </div>
@@ -113,25 +128,32 @@ export function Skills({
                   onClick={() => choose(s.index)}
                   onKeyDown={(e) => navigate(e, s.index)}
                 >
-                  {s.name}
+                  <span data-skill-name>{s.name}</span>
+                  <small>{usage(s.projects.length)}</small>
                 </button>
               ))}
             </div>
-            <p className="lab-readout" aria-live="polite" aria-atomic="true">
+            <div className="lab-readout" aria-live="polite" aria-atomic="true">
               {active ? (
                 <>
                   <strong>{active.name}</strong>
-                  {' — '}
-                  {active.projects.length
-                    ? `used in ${active.projects.map((p) => p.title).join(', ')}`
-                    : 'in my toolkit'}
+                  <span>{active.projects.length ? 'used in' : 'in my toolkit'}</span>
+                  {!!active.projects.length && (
+                    <ul>
+                      {active.projects.map((p) => (
+                        <li key={p.title}>{p.title}</li>
+                      ))}
+                    </ul>
+                  )}
                 </>
-              ) : staticMode ? (
-                'Choose a skill to see its projects.'
               ) : (
-                'Drag to rotate. Choose a star to see its projects.'
+                <span>
+                  {staticMode
+                    ? 'Choose a skill to see its projects.'
+                    : 'Drag the globe to rotate it. Choose a skill to see where it was used.'}
+                </span>
               )}
-            </p>
+            </div>
           </div>
         </div>
       )}

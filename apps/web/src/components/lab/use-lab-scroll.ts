@@ -2,6 +2,32 @@ import { useEffect, useState, type RefObject } from 'react';
 import Lenis from 'lenis';
 import { clamp, journeyStage, roleOrbit, type LabSection, type LabStore, type SectionKey } from './lab-store';
 
+/** How far, in viewports, the scroll target may run ahead of the page. */
+const MAX_LEAD = 0.42;
+
+/**
+ * Smooth scrolling with a speed limit: however hard the wheel is flicked, the target never runs
+ * more than a fraction of a screen ahead, so every chapter glides past at a readable pace.
+ */
+function calmScroll() {
+  const lenis: Lenis = new Lenis({
+    autoRaf: true,
+    lerp: 0.07,
+    wheelMultiplier: 0.8,
+    virtualScroll: (data) => {
+      if (!data.event.type.includes('wheel')) return true;
+      const room = MAX_LEAD * innerHeight;
+      const lead = lenis.targetScroll - lenis.animatedScroll;
+      data.deltaY =
+        data.deltaY > 0
+          ? Math.min(data.deltaY, Math.max(0, room - lead))
+          : Math.max(data.deltaY, Math.min(0, -room - lead));
+      return true;
+    },
+  });
+  return lenis;
+}
+
 export function useLabScroll(
   root: RefObject<HTMLElement | null>,
   sections: LabSection[],
@@ -23,7 +49,7 @@ export function useLabScroll(
     let lenis: Lenis | null = null;
     const configure = () => {
       lenis?.destroy();
-      lenis = reduced || coarse.matches ? null : new Lenis({ autoRaf: true, duration: 1.05 });
+      lenis = reduced || coarse.matches ? null : calmScroll();
     };
     configure();
     coarse.addEventListener('change', configure);

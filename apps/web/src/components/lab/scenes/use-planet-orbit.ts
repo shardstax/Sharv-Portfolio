@@ -4,6 +4,9 @@ import { MathUtils, Vector3 } from 'three';
 import type { LabStore } from '../lab-store';
 import { planetLayout, satelliteAngle } from './planet-orbit';
 
+/** One full lap of the planet while the visitor simply watches. */
+const CRUISE_SECONDS = 24;
+
 class PlanetMotion {
   uniforms = {
     uPlanet: { value: new Vector3() },
@@ -11,9 +14,13 @@ class PlanetMotion {
     uPlanetPresence: { value: 0 },
   };
   private speed = 0;
+  /** The satellite's own steady revolution, added on top of where scrolling puts it. */
+  private cruise = 0;
 
-  advance(coverage: number, target: number, reduced: boolean, delta: number) {
+  advance(coverage: number, scrolled: number, reduced: boolean, delta: number) {
     const { uAngle: angle, uPlanetPresence: presence } = this.uniforms;
+    if (coverage && !reduced) this.cruise += (Math.min(delta, 0.1) * 2 * Math.PI) / CRUISE_SECONDS;
+    const target = scrolled + this.cruise;
     const snap = !coverage || !presence.value || reduced;
     presence.value = MathUtils.smoothstep(coverage, 0, 0.94);
     if (snap) {

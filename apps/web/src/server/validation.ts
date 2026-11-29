@@ -328,7 +328,7 @@ export const labSchema = z
     enabled: z.boolean().default(true),
     mainSiteLink: z.boolean().default(true),
     sections: z.array(z.object({ key: z.string(), enabled: z.boolean() })).default([]),
-    bootMode: z.enum(['first-visit', 'every-visit', 'off']).default('first-visit'),
+    bootMode: z.enum(['first-visit', 'every-visit', 'off']).default('every-visit'),
     soundDefault: z.boolean().default(false),
     /** An uploaded MP3 or M4A that plays once a visitor enters with sound. */
     musicMediaId: optionalUuid.default(null),

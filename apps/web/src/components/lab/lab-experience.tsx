@@ -18,9 +18,9 @@ import { journeyRoles } from './journey';
 import { LabChrome } from './chrome/lab-chrome';
 import { LabGate, rememberVisit, shouldAsk, type GateStep } from './chrome/lab-gate';
 import { useLabSound } from './sound';
-import { Cursor } from './chrome/cursor';
 import { contentSections, LabStore } from './lab-store';
 import { useLabMagnets } from './motion/use-lab-magnets';
+import { useLabHolds } from './motion/use-lab-holds';
 import { useLabReveal } from './motion/use-lab-reveal';
 import { detectTier, type Tier } from './quality';
 import { Hero } from './sections/hero';
@@ -113,6 +113,7 @@ export function LabExperience({
   const { active, activeRole } = useLabScroll(root, sections, store, reduced || !tier);
   const motion = entered && !reduced;
   useLabReveal(root, motion);
+  useLabHolds(root, sections);
   useLabMagnets(root, motion && mouse);
   useLabPointer(store, !!tier && !reduced);
   const enter = useCallback(
@@ -240,48 +241,49 @@ export function LabExperience({
               aria-label={title}
               tabIndex={-1}
             >
-              {key === 'hero' ? (
-                <Hero name={name} role={role} copy={lab.copy} hasNext={i < sections.length - 1} />
-              ) : key === 'portrait' ? (
-                <Portrait
-                  copy={lab.copy}
-                  portrait={lab.portrait}
-                  staticMode={staticMode}
-                  orb={orb}
-                  reduced={reduced}
-                  store={store}
-                  name={name}
-                  footerLine={lab.copy.footerLine}
-                  mainSiteLink={lab.mainSiteLink}
-                />
-              ) : key === 'experience' ? (
-                <Experience
-                  title={title}
-                  roles={roles}
-                  activeRole={activeRole}
-                  motion={!staticMode && !reduced}
-                />
-              ) : key === 'skills' ? (
-                <Skills title={title} model={constellation} store={store} staticMode={staticMode} />
-              ) : key === 'work' ? (
-                <Work title={title} works={works} reduced={reduced || staticMode} store={store} />
-              ) : (
-                <Contact
-                  title={title}
-                  text={lab.copy.contactText}
-                  name={name}
-                  contact={contact}
-                  resume={resume}
-                  form={contactForm}
-                  store={store}
-                />
-              )}
+              <div className="lab-hold">
+                {key === 'hero' ? (
+                  <Hero name={name} role={role} copy={lab.copy} hasNext={i < sections.length - 1} />
+                ) : key === 'portrait' ? (
+                  <Portrait
+                    copy={lab.copy}
+                    portrait={lab.portrait}
+                    staticMode={staticMode}
+                    orb={orb}
+                    reduced={reduced}
+                    store={store}
+                    name={name}
+                    footerLine={lab.copy.footerLine}
+                    mainSiteLink={lab.mainSiteLink}
+                  />
+                ) : key === 'experience' ? (
+                  <Experience
+                    title={title}
+                    roles={roles}
+                    activeRole={activeRole}
+                    motion={!staticMode && !reduced}
+                  />
+                ) : key === 'skills' ? (
+                  <Skills title={title} model={constellation} store={store} staticMode={staticMode} />
+                ) : key === 'work' ? (
+                  <Work title={title} works={works} reduced={reduced || staticMode} store={store} />
+                ) : (
+                  <Contact
+                    title={title}
+                    text={lab.copy.contactText}
+                    name={name}
+                    contact={contact}
+                    resume={resume}
+                    form={contactForm}
+                    store={store}
+                  />
+                )}
+              </div>
             </section>
           ))}
         </main>
       </div>
       {gate && <LabGate initials={initials} steps={steps} ready={gateReady} ask={ask} onEnter={enter} />}
-      {tier && mouse && !reduced && <Cursor />}
     </div>
   );
 }

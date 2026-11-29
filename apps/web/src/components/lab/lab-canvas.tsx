@@ -76,6 +76,34 @@ function FrameEvents({
   return null;
 }
 
+/** How far the camera swings with the pointer, in scene units, sideways and vertically. */
+const PARALLAX = { x: 0.42, y: 0.26 };
+
+/**
+ * The camera swings gently with the pointer around the centre of the scene, so the depth already
+ * in the particles, the planet and the face reads as real 3D. It settles over the chapters whose
+ * WebGL shapes must stay aligned with page elements (the skills globe and the work cards).
+ */
+function Parallax({ store }: { store: LabStore }) {
+  const target = useRef({ x: 0, y: 0 });
+  useFrame(({ camera, invalidate }, delta) => {
+    const pinned = Math.max(store.sections.skills?.coverage ?? 0, store.sections.work?.coverage ?? 0);
+    const weight = store.reduced || !store.pointer.inside ? 0 : 1 - pinned;
+    target.current.x = store.pointer.x * PARALLAX.x * weight;
+    target.current.y = store.pointer.y * PARALLAX.y * weight;
+    const k = 1 - Math.exp(-Math.min(delta, 0.1) * 3.2);
+    const { position } = camera;
+    const dx = target.current.x - position.x,
+      dy = target.current.y - position.y;
+    if (Math.abs(dx) + Math.abs(dy) < 0.0005) return;
+    position.x += dx * k;
+    position.y += dy * k;
+    camera.lookAt(0, 0, 0);
+    invalidate();
+  }, -3);
+  return null;
+}
+
 function Optics({ store }: { store: LabStore }) {
   const settings = quality[store.tier];
   const gl = useThree((state) => state.gl);
@@ -152,6 +180,7 @@ export default function LabCanvas({ onReady, ...props }: SceneProps & { onReady:
       >
         <color attach="background" args={['#05060a']} />
         <FrameEvents store={store} onReady={onReady} onFailure={props.onFailure} />
+        <Parallax store={store} />
         <Scenes {...props} />
         <Optics store={store} />
       </Canvas>

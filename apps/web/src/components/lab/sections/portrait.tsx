@@ -59,75 +59,73 @@ export function Portrait({
   const [failed, setFailed] = useState(false);
   const photo = !!portrait.frontMediaId && (staticMode ? !failed : !orb);
   return (
-    <>
-      <div className="lab-finale">
-        <div className="lab-stage lab-portrait-stage" data-photo={photo}>
-          {staticMode && photo && (
-            <div className="lab-photo">
-              <Image
-                unoptimized
-                fill
-                sizes="(max-width: 720px) 90vw, 42vw"
-                src={`/api/v1/public/media/${portrait.frontMediaId}`}
-                alt={portrait.alt}
-                onError={() => setFailed(true)}
-              />
-            </div>
-          )}
-          {!staticMode && photo && portrait.alt && <span className="lab-sr">{portrait.alt}</span>}
-          <div className="lab-portrait-copy" data-reveal-group>
-            <h2 className="lab-label" data-reveal>
-              Principle
-            </h2>
-            <Principle text={copy.principle} highlight={copy.principleHighlight} />
-            {copy.drives && (
-              <p className="lab-drives" data-reveal>
-                {copy.drives}
-              </p>
-            )}
-            {!staticMode && !reduced && (
-              <button
-                className="lab-scatter"
-                type="button"
-                data-lab-scatter
-                data-reveal
-                onKeyDown={(event) => {
-                  if (event.key === ' ' || event.key === 'Enter') {
-                    event.preventDefault();
-                    store.scatter(true);
-                  }
-                }}
-                onKeyUp={(event) => {
-                  if (event.key === ' ' || event.key === 'Enter') {
-                    event.preventDefault();
-                    store.scatter(false);
-                  }
-                }}
-                onBlur={() => store.scatter(false)}
-              >
-                Hold to scatter
-              </button>
-            )}
+    <div className="lab-finale">
+      <div className="lab-stage lab-portrait-stage" data-photo={photo}>
+        {staticMode && photo && (
+          <div className="lab-photo">
+            <Image
+              unoptimized
+              fill
+              sizes="(max-width: 720px) 90vw, 42vw"
+              src={`/api/v1/public/media/${portrait.frontMediaId}`}
+              alt={portrait.alt}
+              onError={() => setFailed(true)}
+            />
           </div>
-        </div>
-      </div>
-      <footer className="lab-footer" data-reveal-group>
-        {footerLine && (
-          <p className="lab-footer-line" data-reveal>
-            {footerLine}
-          </p>
         )}
-        <div className="lab-footer-meta" data-reveal>
-          {mainSiteLink && (
-            <Link className="lab-back" href="/">
-              <span aria-hidden="true">←</span> Back to main site
-            </Link>
+        {!staticMode && photo && portrait.alt && <span className="lab-sr">{portrait.alt}</span>}
+        <div className="lab-portrait-copy" data-reveal-group>
+          <h2 className="lab-label" data-reveal>
+            Principle
+          </h2>
+          <Principle text={copy.principle} highlight={copy.principleHighlight} />
+          {copy.drives && (
+            <p className="lab-drives" data-reveal>
+              {copy.drives}
+            </p>
           )}
-          <p>
-            © {new Date().getFullYear()} {name}
-          </p>
+          {!staticMode && !reduced && (
+            <button
+              className="lab-scatter"
+              type="button"
+              data-lab-scatter
+              data-reveal
+              onKeyDown={(event) => {
+                if (event.key === ' ' || event.key === 'Enter') {
+                  event.preventDefault();
+                  store.scatter(true);
+                }
+              }}
+              onKeyUp={(event) => {
+                if (event.key === ' ' || event.key === 'Enter') {
+                  event.preventDefault();
+                  store.scatter(false);
+                }
+              }}
+              onBlur={() => store.scatter(false)}
+            >
+              Hold to scatter
+            </button>
+          )}
         </div>
-      </footer>
-    </>
+        <footer className="lab-footer" data-reveal-group>
+          {footerLine && (
+            <p className="lab-footer-line" data-reveal>
+              {footerLine}
+            </p>
+          )}
+          <div className="lab-footer-meta" data-reveal>
+            {mainSiteLink && (
+              <Link className="lab-back" href="/">
+                <span aria-hidden="true">←</span> Back to main site
+              </Link>
+            )}
+            <p>
+              © {new Date().getFullYear()} {name}
+            </p>
+          </div>
+        </footer>
+      </div>
+    </div>
   );
 }

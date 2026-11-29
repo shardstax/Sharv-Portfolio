@@ -15,6 +15,15 @@ body:has(> .lab) {
 .lab a {
   text-decoration: none;
 }
+/* The Lab is a piece to look at, not a document to copy from; only the form fields select text. */
+.lab {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.lab :is(input, textarea) {
+  -webkit-user-select: text;
+  user-select: text;
+}
 .lab {
   --lab-bg: #05060a;
   --lab-ice: #e8ecff;
@@ -134,8 +143,15 @@ body:has(> .lab) {
   position: relative;
   min-height: 100svh;
 }
-.lab #lab-hero {
-  min-height: 125svh;
+/* Every chapter rests on screen for a short stretch of scrolling before the next arrives. */
+.lab .lab-section::after {
+  content: '';
+  display: block;
+  height: 35svh;
+}
+.lab .lab-hold {
+  position: sticky;
+  top: var(--lab-hold-top, 0px);
 }
 .lab .lab-stage {
   position: sticky;
@@ -404,7 +420,7 @@ body:has(> .lab) {
   }
 }
 .lab .lab-portrait-stage {
-  padding-block: clamp(100px, 15svh, 175px);
+  padding-block: clamp(90px, 12svh, 150px) clamp(150px, 22svh, 220px);
   display: grid;
   grid-template-columns: 1fr 1fr;
   align-items: center;
@@ -471,27 +487,31 @@ body:has(> .lab) {
   color: var(--lab-ice);
   border-color: var(--lab-secondary);
 }
+/* The footer closes the finale inside the same screen, so the page ends at rest on the principle. */
 .lab .lab-footer {
-  margin-inline: var(--lab-content);
-  padding: clamp(26px, 5svh, 56px) 0 clamp(95px, 13svh, 140px);
+  grid-column: 1 / -1;
+  position: absolute;
+  inset: auto 0 clamp(64px, 9svh, 96px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px 32px;
+  padding-top: 18px;
   border-top: 1px solid var(--lab-line);
 }
 .lab .lab-footer-line {
-  max-width: 42ch;
-  margin-bottom: 28px;
-  font-size: clamp(20px, 2.1vw, 32px);
-  line-height: 1.2;
+  margin: 0;
+  color: var(--lab-muted);
+  font-size: clamp(15px, 1.1vw, 18px);
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 .lab .lab-footer-meta {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 12px 24px;
+  gap: 12px 32px;
   color: var(--lab-muted);
-}
-.lab .lab-footer-meta p {
-  margin-inline-start: auto;
 }
 .lab .lab-back:hover {
   color: var(--lab-ice);
@@ -502,11 +522,6 @@ body:has(> .lab) {
     monospace;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .lab[data-enhanced='true'] .lab-finale {
-    min-height: 124svh;
-  }
 }
 .lab .lab-section-title {
   font-size: clamp(48px, 6.2vw, 110px);
@@ -738,63 +753,145 @@ body:has(> .lab) {
   padding-left: clamp(18px, 2.8vw, 48px);
   min-width: 0;
 }
-.lab .lab-categories,
-.lab .lab-skill-choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin-top: 16px;
-}
-.lab .lab-categories button,
-.lab .lab-skill-choices button {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  text-align: start;
-  line-height: 1.35;
-  padding: 5px 2px;
-  color: #a6adbf;
+/* Categories: numbered rows, each with its share of all skills drawn as a hairline bar. */
+.lab .lab-categories {
+  display: grid;
+  margin-top: 14px;
+  border-top: 1px solid var(--lab-line);
 }
 .lab .lab-categories button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  --lab-dot: color-mix(in srgb, var(--lab-accent), var(--lab-secondary) var(--lab-tint));
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.4em 1fr auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 11px 0 12px;
+  border-bottom: 1px solid var(--lab-line);
+  color: #8f97ab;
+  text-align: start;
   font-size: 15px;
+  transition: color 0.3s;
 }
-.lab .lab-categories button::before {
+.lab .lab-categories button::after {
   content: '';
-  flex: none;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--lab-accent), var(--lab-secondary) var(--lab-tint));
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: var(--lab-share);
+  height: 1px;
+  background: var(--lab-dot);
+  opacity: 0.35;
+  transform-origin: left;
+  transition:
+    opacity 0.3s,
+    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.lab .lab-categories button[aria-pressed='true'],
-.lab .lab-skill-choices button[aria-pressed='true'] {
+.lab .lab-categories button:hover,
+.lab .lab-categories button[aria-pressed='true'] {
   color: var(--lab-ice);
 }
+.lab .lab-categories button[aria-pressed='true']::after {
+  opacity: 1;
+  box-shadow: 0 0 10px var(--lab-dot);
+}
+.lab .lab-category-index,
+.lab .lab-category-count {
+  font:
+    500 11px/1 var(--lab-mono),
+    monospace;
+  letter-spacing: 0.12em;
+  color: #6f7689;
+}
+.lab [aria-pressed='true'] > .lab-category-index {
+  color: var(--lab-dot);
+}
+.lab .lab-category-name {
+  overflow-wrap: anywhere;
+}
+/* Skills of the chosen category: small tiles that say how often each one shipped. */
 .lab .lab-skill-choices {
-  border-top: 1px solid var(--lab-line);
-  padding-top: 12px;
-  gap: 3px 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 6px;
+  margin-top: 18px;
 }
 .lab .lab-skill-choices button {
-  font-family: var(--lab-mono), monospace;
-  font-size: 12px;
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid #e8ecff14;
+  border-radius: 6px;
+  background: #e8ecff05;
+  color: #b9c0d1;
+  text-align: start;
+  font:
+    500 14px/1.3 var(--lab-display),
+    sans-serif;
+  overflow-wrap: anywhere;
+  transition:
+    border-color 0.25s,
+    background 0.25s,
+    color 0.25s,
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
+.lab .lab-skill-choices small {
+  font:
+    500 10px/1.2 var(--lab-mono),
+    monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #6f7689;
+}
+.lab .lab-skill-choices button:hover,
 .lab .lab-skill-choices button[aria-pressed='true'] {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-color: var(--lab-secondary);
+  color: var(--lab-ice);
+  border-color: color-mix(in srgb, var(--lab-secondary) 55%, transparent);
+  background: color-mix(in srgb, var(--lab-secondary) 9%, transparent);
+  transform: translateY(-2px);
 }
+.lab .lab-skill-choices button[aria-pressed='true'] small {
+  color: var(--lab-secondary);
+}
+/* What the chosen skill was used for. */
 .lab .lab-readout {
-  margin-top: 22px;
-  min-height: 3.2em;
-  color: #b3b9cb;
-  line-height: 1.55;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  margin-top: 18px;
+  min-height: 7.5em;
+  color: #a2a9bb;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 .lab .lab-readout strong {
   color: var(--lab-ice);
+  font-size: clamp(20px, 1.7vw, 28px);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.lab .lab-readout > span {
+  font:
+    500 11px/1.5 var(--lab-mono),
+    monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.lab .lab-readout ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lab .lab-readout li {
+  padding: 4px 9px;
+  border-radius: 99px;
+  border: 1px solid color-mix(in srgb, var(--lab-accent) 45%, transparent);
+  color: var(--lab-ice);
+  font-size: 13px;
 }
 .lab .lab-skill-catalog {
   padding: 20px 0;
@@ -811,51 +908,6 @@ body:has(> .lab) {
   padding: 6px 0;
   color: var(--lab-muted);
   list-style: none;
-}
-.lab .lab-cursor,
-.lab .lab-trail {
-  position: fixed;
-  z-index: 15;
-  top: 0;
-  left: 0;
-  display: none;
-  pointer-events: none;
-}
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .lab[data-cursor],
-  .lab[data-cursor] :is(button, a) {
-    cursor: none;
-  }
-  .lab[data-cursor] :is(.lab-cursor, .lab-trail) {
-    display: block;
-  }
-  .lab .lab-cursor::after,
-  .lab .lab-trail::after {
-    content: '';
-    display: block;
-    border-radius: 50%;
-    transform: translate(-50%, -50%);
-  }
-  .lab .lab-cursor::after {
-    width: 13px;
-    height: 13px;
-    border: 1px solid #e8ecff99;
-    transition:
-      width 0.15s,
-      height 0.15s;
-  }
-  .lab[data-cursor='control'] .lab-cursor::after {
-    width: 30px;
-    height: 30px;
-    background: #e8ecff0b;
-  }
-  .lab .lab-trail::after {
-    width: 3px;
-    height: 3px;
-    background: var(--lab-secondary);
-    opacity: 0.5;
-    box-shadow: 0 0 7px var(--lab-secondary);
-  }
 }
 @media (max-width: 720px) {
   .lab {
@@ -889,6 +941,10 @@ body:has(> .lab) {
     justify-content: flex-start;
     gap: 18px;
     padding: 51svh 36px 92px var(--lab-content);
+  }
+  .lab .lab-footer {
+    position: static;
+    margin-top: 32px;
   }
   .lab .lab-photo {
     position: absolute;

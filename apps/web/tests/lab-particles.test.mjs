@@ -63,8 +63,18 @@ test('the planet has a unit lattice, varied terrain and a circular orbit through
       assert.ok(Math.abs(Math.hypot(...orbitPosition(a)) - orbitRadius) < 1e-9);
     }
   }
-  assert.deepEqual(planetLayout(100, 80, false), { x: -24, y: -2.4, radius: 17 });
-  assert.deepEqual(planetLayout(40, 80, true), { x: 0, y: 21.6, radius: 8 });
+  // On wide screens the whole orbit stays on screen and clear of the role cards on the right.
+  for (const [width, height] of [
+    [16, 9],
+    [16, 10],
+    [21, 9],
+  ]) {
+    const planet = planetLayout(width, height, false);
+    const reach = planet.radius * orbitRadius;
+    assert.ok(planet.x - reach > -0.47 * width, `${width}x${height} stays inside the left edge`);
+    assert.ok(planet.x + reach < 0, `${width}x${height} stays in the left half`);
+  }
+  assert.equal(planetLayout(40, 80, true).x, 0);
 });
 
 test('portrait electricity rests, pulses briefly, and restarts its wait when hidden', () => {

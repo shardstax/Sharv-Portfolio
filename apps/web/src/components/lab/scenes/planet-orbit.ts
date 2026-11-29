@@ -22,10 +22,11 @@ export function orbitPosition(angle: number) {
   );
 }
 
+/** Sized so the whole orbit, satellite included, stays inside the left half of the screen. */
 export function planetLayout(width: number, height: number, mobile: boolean) {
   return {
-    x: mobile ? 0 : -0.24 * width,
+    x: mobile ? 0 : -0.245 * width,
     y: (mobile ? 0.27 : -0.03) * height,
-    radius: mobile ? 0.2 * width : Math.min(0.17 * width, 0.29 * height),
+    radius: mobile ? 0.18 * width : Math.min(0.135 * width, 0.25 * height),
   };
 }
