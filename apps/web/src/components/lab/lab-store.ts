@@ -4,7 +4,12 @@ import type { ProjectPoint } from './constellation';
 
 export type SectionKey = Exclude<LabSettings['sections'][number]['key'], 'boot'>;
 export type LabSection = { key: SectionKey; title: string };
-export type SectionFrame = { progress: number; coverage: number; nearby: boolean };
+/**
+ * `progress` runs from the section's top entering the screen to its bottom leaving it; `through`
+ * runs only while it fills the screen (its top at the top, until its bottom reaches the bottom),
+ * which is when a held section animates in step with the scroll.
+ */
+export type SectionFrame = { progress: number; through: number; coverage: number; nearby: boolean };
 export const clamp = (n: number, low = 0, high = 1) => Math.max(low, Math.min(high, n));
 
 /**
@@ -43,6 +48,7 @@ export function contentSections(lab: LabSettings): LabSection[] {
 export function sectionFrame(top: number, height: number, viewport: number): SectionFrame {
   return {
     progress: clamp((viewport - top) / (height + viewport)),
+    through: clamp(-top / Math.max(1, height - viewport)),
     coverage: clamp((Math.min(top + height, viewport) - Math.max(0, top)) / viewport),
     nearby: top < viewport * 2 && top + height > -viewport,
   };
@@ -186,6 +192,11 @@ export class LabStore {
   signal() {
     this.signalAt = performance.now();
     this.invalidate?.();
+  }
+
+  /** The skills globe's heading: dragged by the visitor, and turned further by scrolling. */
+  skillsYaw() {
+    return this.constellation.yaw + (this.sections.skills?.through ?? 0) * Math.PI;
   }
 
   scatter(pressed: boolean) {

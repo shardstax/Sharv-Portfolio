@@ -1002,6 +1002,18 @@ body:has(> .lab) {
     }
   }
 }
+.lab .lab-cursor-layer {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: none;
+  pointer-events: none;
+}
 /* The cursor: a dot on the pointer and a trailing ring that names the action on offer. It sits
    above everything, the entrance included. */
 .lab .lab-cursor-dot,

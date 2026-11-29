@@ -1,12 +1,13 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import type { LabSettings } from '@/server/validation';
 import type { LabStore } from '../lab-store';
 
 function Principle({ text, highlight }: { text: string; highlight: string }) {
   const start = highlight ? text.indexOf(highlight) : -1;
   if (!text) return null;
+  const lines = text.split('\n').length;
   return (
     <p className="lab-principle">
       <span className="lab-sr">{text}</span>
@@ -16,7 +17,13 @@ function Principle({ text, highlight }: { text: string; highlight: string }) {
         const from = Math.max(0, start - offset),
           to = Math.min(line.length, start + highlight.length - offset);
         return (
-          <span className="lab-principle-line" aria-hidden="true" key={i} data-reveal="line">
+          <span
+            className="lab-principle-line"
+            aria-hidden="true"
+            key={i}
+            data-reveal="line"
+            style={{ '--lab-line': i, '--lab-lines': lines } as CSSProperties}
+          >
             <span className="lab-reveal-line">
               {start >= 0 && to > from ? (
                 <>

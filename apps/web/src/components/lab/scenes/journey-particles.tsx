@@ -144,10 +144,13 @@ export function JourneyParticles({
     u.uMotion.value = Number(motion);
     u.uTime.value = motion ? u.uTime.value + dt : 0;
     u.uDpr.value = gl.getPixelRatio();
-    u.uBeltYaw.value = store.constellation.yaw;
+    u.uBeltYaw.value = store.skillsYaw();
     u.uWorkSpin.value = store.workSpin % (2 * Math.PI);
     u.uWorkVisible.value = Number(work);
-    u.uSurge.value = motion ? Math.max(0, 1 - (performance.now() - store.signalAt) / 1200) ** 2 : 0;
+    // The signal swells as the visitor scrolls through Contact, and surges as they type.
+    const typed = Math.max(0, 1 - (performance.now() - store.signalAt) / 1200) ** 2;
+    const swell = Math.sin(Math.PI * (store.sections.contact?.through ?? 0)) * 0.45;
+    u.uSurge.value = motion ? Math.max(typed, swell) : 0;
     points.current.geometry.setDrawRange(0, from === 'hero' && to === 'hero' ? budget.name : count);
     if (motion && !store.booting) invalidate();
   });

@@ -6,6 +6,8 @@ import { clamp, journeyStage, roleOrbit, type LabSection, type LabStore, type Se
 const MAX_LEAD = 0.42;
 /** Wheel events closer together than this belong to one gesture (including trackpad momentum). */
 const GESTURE_GAP = 170;
+/** How long a chapter absorbs the momentum of the gesture that brought the page to it. */
+const SETTLE_MS = 450;
 
 /**
  * Where chapters come to rest: each section's arrival, and for content taller than the screen,
@@ -32,6 +34,7 @@ function swallow(event: Event) {
  */
 function calmScroll() {
   let lastWheel = 0;
+  let settledAt: number | null = null;
   const lenis: Lenis = new Lenis({
     autoRaf: true,
     lerp: 0.07,
@@ -45,8 +48,10 @@ function calmScroll() {
       const position = lenis.animatedScroll;
       const stops = chapterStops();
       const resting = stops.some((stop) => Math.abs(stop - position) < 2);
-      // Momentum left over from the gesture that arrived here is absorbed.
-      if (resting && !fresh) return swallow(data.event);
+      settledAt = resting ? (settledAt ?? now) : null;
+      // Momentum left over from the gesture that arrived here is absorbed for a moment, never
+      // longer: a visitor who keeps scrolling simply carries on.
+      if (resting && !fresh && settledAt !== null && now - settledAt < SETTLE_MS) return swallow(data.event);
       const room = MAX_LEAD * innerHeight;
       const lead = lenis.targetScroll - position;
       let delta = down
@@ -119,6 +124,7 @@ export function useLabScroll(
         measuredAt: time,
         progress: clamp(scrollY / Math.max(1, document.documentElement.scrollHeight - h)),
       });
+      container.style.setProperty('--lab-page', store.progress.toFixed(4));
       lastY = scrollY;
       let best = -1;
       let next = current;
@@ -126,6 +132,8 @@ export function useLabScroll(
       const rects = elements.map(({ key, el }) => {
         const rect = el.getBoundingClientRect();
         const section = store.measureSection(key, rect.top, rect.height, h);
+        // Page content follows the same progress through CSS, so held sections keep moving.
+        if (section.nearby) el.style.setProperty('--lab-through', section.through.toFixed(4));
         if (key === 'skills' && section.coverage > 0) store.constellation.measure();
         if (key === 'experience' && section.coverage > 0) {
           roles.forEach((role, i) => {

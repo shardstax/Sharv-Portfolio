@@ -43,7 +43,9 @@ export function usePlanetOrbit(store: LabStore, roles: number, enabled: boolean)
   const [motion] = useState(() => new PlanetMotion());
   useFrame(({ viewport, size }, delta) => {
     const coverage = enabled ? (store.sections.experience?.coverage ?? 0) : 0;
-    motion.advance(coverage, satelliteAngle(store.orbit, roles), store.reduced, delta);
+    // Scrolling through the chapter carries the satellite half way round on top of its cruise.
+    const scrolled = (store.sections.experience?.through ?? 0) * Math.PI;
+    motion.advance(coverage, satelliteAngle(store.orbit, roles) + scrolled, store.reduced, delta);
     const { x, y, radius } = planetLayout(viewport.width, viewport.height, size.width <= 720);
     motion.uniforms.uPlanet.value.set(x, y, radius * (0.83 + 0.17 * motion.uniforms.uPlanetPresence.value));
   }, -2);

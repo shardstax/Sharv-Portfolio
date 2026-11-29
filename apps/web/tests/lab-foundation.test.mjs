@@ -36,6 +36,10 @@ test('scroll coverage continuously hands the shared cloud to the adjacent sectio
   }
   assert.equal(sectionFrame(800, 1000, 800).progress, 0);
   assert.equal(sectionFrame(-1000, 1000, 800).progress, 1);
+  // A held section animates through its own height beyond one screen.
+  assert.equal(sectionFrame(0, 1800, 800).through, 0);
+  assert.equal(sectionFrame(-500, 1800, 800).through, 0.5);
+  assert.equal(sectionFrame(-1000, 1800, 800).through, 1);
   assert.equal(sectionFrame(1650, 1000, 800).nearby, false);
   assert.equal(sectionFrame(-1850, 1000, 800).nearby, false);
 });

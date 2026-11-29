@@ -144,3 +144,55 @@
     opacity: 1;
   }
 }
+
+/* Held chapters never stand still: while a section fills the screen, its content moves in step
+   with the scroll (--lab-through runs from 0 to 1), and the rail fills with the whole page. */
+.lab .lab-rail::after {
+  content: '';
+  position: absolute;
+  width: 1px;
+  top: 13px;
+  left: 50%;
+  height: calc((100% - 26px) * var(--lab-page, 0));
+  background: linear-gradient(var(--lab-accent), var(--lab-secondary));
+  box-shadow: 0 0 8px var(--lab-secondary);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lab[data-enhanced='true'] .lab-hero-copy {
+    translate: 0 calc(var(--lab-through, 0) * -64px);
+    opacity: calc(1 - var(--lab-through, 0) * 0.8);
+  }
+  .lab[data-enhanced='true'] .lab-scroll {
+    opacity: calc(1 - var(--lab-through, 0) * 3);
+  }
+  .lab .lab-journey .lab-section-title {
+    translate: 0 calc(var(--lab-through, 0) * -48px);
+  }
+  .lab .lab-role-track {
+    translate: 0 calc(var(--lab-through, 0) * -28px);
+  }
+  .lab .lab-legend {
+    translate: 0 calc((0.5 - var(--lab-through, 0)) * 44px);
+  }
+  .lab .lab-skills-stage > .lab-section-title {
+    translate: calc(var(--lab-through, 0) * 36px) 0;
+  }
+  .lab .lab-work-titles {
+    translate: calc((0.5 - var(--lab-through, 0)) * 14%) 0;
+  }
+  .lab .lab-contact-reach {
+    translate: 0 calc((0.5 - var(--lab-through, 0)) * 48px);
+  }
+  .lab .lab-contact-grid > :last-child {
+    translate: 0 calc((var(--lab-through, 0) - 0.5) * 32px);
+  }
+  /* The principle lights up line by line as the visitor scrolls to the end. */
+  .lab[data-enhanced='true'] .lab-principle-line {
+    opacity: clamp(
+      0.2,
+      calc(0.2 + (var(--lab-through, 0) * (var(--lab-lines) + 0.4) + 1 - var(--lab-line)) * 0.8),
+      1
+    );
+    transition: opacity 0.25s linear;
+  }
+}

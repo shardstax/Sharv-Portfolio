@@ -71,7 +71,7 @@ export function SkillConstellation({
       view.advance(dt);
       invalidate();
     }
-    globe.rotation.set(0.16 + view.pitch, view.yaw, -0.1, 'XYZ');
+    globe.rotation.set(0.16 + view.pitch, store.skillsYaw(), -0.1, 'XYZ');
     const radius = Math.min(rect.width * 0.405, rect.height * 0.397);
     const cx = rect.width / 2,
       cy = rect.height / 2;

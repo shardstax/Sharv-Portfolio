@@ -12,6 +12,25 @@ export function Cursor() {
   const dot = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
   const label = useRef<HTMLSpanElement>(null);
+  const layer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // The cursor lives in the browser's top layer so it stays above modal dialogs such as the
+    // project panel; each time a dialog opens, the cursor is lifted above it again.
+    const top = layer.current;
+    const root = top?.closest<HTMLElement>('.lab');
+    if (!top || !root || typeof top.showPopover !== 'function') return;
+    const raise = () => {
+      if (top.matches(':popover-open')) top.hidePopover();
+      top.showPopover();
+    };
+    raise();
+    const dialogs = new MutationObserver(raise);
+    dialogs.observe(root, { subtree: true, attributeFilter: ['open'] });
+    return () => {
+      dialogs.disconnect();
+      if (top.matches(':popover-open')) top.hidePopover();
+    };
+  }, []);
   useEffect(() => {
     const point = dot.current,
       halo = ring.current,
@@ -70,11 +89,11 @@ export function Cursor() {
     };
   }, []);
   return (
-    <>
-      <div className="lab-cursor-ring" ref={ring} aria-hidden="true">
+    <div className="lab-cursor-layer" ref={layer} popover="manual" aria-hidden="true">
+      <div className="lab-cursor-ring" ref={ring}>
         <span ref={label} />
       </div>
-      <div className="lab-cursor-dot" ref={dot} aria-hidden="true" />
-    </>
+      <div className="lab-cursor-dot" ref={dot} />
+    </div>
   );
 }
