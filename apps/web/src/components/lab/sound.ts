@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { CUE_GAP, playCue, type SoundCue } from './sound-cues';
 
 const key = 'lab-sound';
 const changeEvent = 'lab-sound-change';
@@ -14,10 +15,12 @@ const subscribe = (notify: () => void) => {
 /** Seconds for music to swell in or fall away. */
 const FADE = 1.6;
 const VOLUME_RAMP = 0.035;
+/** The interface sounds' channel; each cue is shaped quietly within it. */
+const EFFECTS_LEVEL = 0.45;
 
 /**
  * The Lab's sound. With a soundtrack set in Studio it plays that, looping, with gentle fades;
- * without one it hums a quiet two-oscillator tone over soft noise. Interface ticks sit on their
+ * without one it hums a quiet two-oscillator tone over soft noise. Interface sounds sit on their
  * own quiet channel either way. Nothing starts until a visitor's gesture allows audio.
  */
 class Soundscape {
@@ -29,6 +32,7 @@ class Soundscape {
   private source: string | null = null;
   private level = 0.55;
   private on = false;
+  private lastCue = new Map<SoundCue, number>();
   preference?: boolean;
 
   configure(source: string | null, level: number) {
@@ -111,7 +115,7 @@ class Soundscape {
     this.music.gain.cancelScheduledValues(now);
     this.music.gain.setValueAtTime(this.music.gain.value, now);
     this.music.gain.linearRampToValueAtTime(target, now + FADE);
-    this.effects.gain.setTargetAtTime(enabled ? 0.011 : 0, now, 0.12);
+    this.effects.gain.setTargetAtTime(enabled ? EFFECTS_LEVEL : 0, now, 0.12);
     if (this.track && !enabled) {
       const track = this.track;
       this.pauseTimer = window.setTimeout(() => track.pause(), FADE * 1000 + 50);
@@ -125,24 +129,14 @@ class Soundscape {
     else this.track.pause();
   }
 
-  tick() {
+  /** Plays one interface sound on the effects channel, if sound is on and it is not too soon. */
+  cue = (name: SoundCue) => {
     const ctx = this.context;
-    if (!ctx || ctx.state !== 'running' || !this.effects) return;
-    const oscillator = ctx.createOscillator();
-    const envelope = ctx.createGain();
-    const now = ctx.currentTime;
-    oscillator.frequency.setValueAtTime(880, now);
-    oscillator.frequency.exponentialRampToValueAtTime(480, now + 0.06);
-    envelope.gain.setValueAtTime(0.65, now);
-    envelope.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
-    oscillator.connect(envelope).connect(this.effects);
-    oscillator.onended = () => {
-      oscillator.disconnect();
-      envelope.disconnect();
-    };
-    oscillator.start();
-    oscillator.stop(now + 0.08);
-  }
+    if (!ctx || !this.on || ctx.state !== 'running' || !this.effects) return;
+    if (ctx.currentTime - (this.lastCue.get(name) ?? -Infinity) < CUE_GAP[name]) return;
+    this.lastCue.set(name, ctx.currentTime);
+    playCue(ctx, this.effects, name);
+  };
 
   close() {
     window.clearTimeout(this.pauseTimer);
@@ -181,26 +175,26 @@ export function useLabSound(defaultOn: boolean, music: string | null, level: num
     const gesture = (e: Event) => {
       if (e.isTrusted) sound.start();
     };
-    const tick = (e: Event) => {
+    const hover = (e: PointerEvent) => {
       if (!(e.target instanceof Element)) return;
       const control = e.target.closest('.lab a, .lab button');
-      if (
-        control &&
-        !(e instanceof PointerEvent && e.relatedTarget instanceof Node && control.contains(e.relatedTarget))
-      )
-        sound.tick();
+      if (control && !(e.relatedTarget instanceof Node && control.contains(e.relatedTarget)))
+        sound.cue('hover');
+    };
+    const press = (e: MouseEvent) => {
+      if (e.target instanceof Element && e.target.closest('.lab a, .lab button')) sound.cue('press');
     };
     window.addEventListener('click', gesture);
     window.addEventListener('keydown', gesture);
     window.addEventListener('pointerup', gesture);
-    window.addEventListener('pointerover', tick);
-    window.addEventListener('click', tick);
+    window.addEventListener('pointerover', hover);
+    window.addEventListener('click', press);
     return () => {
       window.removeEventListener('click', gesture);
       window.removeEventListener('keydown', gesture);
       window.removeEventListener('pointerup', gesture);
-      window.removeEventListener('pointerover', tick);
-      window.removeEventListener('click', tick);
+      window.removeEventListener('pointerover', hover);
+      window.removeEventListener('click', press);
     };
   }, [enabled, sound]);
   return useMemo(
@@ -209,6 +203,7 @@ export function useLabSound(defaultOn: boolean, music: string | null, level: num
       toggle: () => sound.setPreference(!enabled),
       /** Called from the enter button's click, so browsers allow the audio to start. */
       choose: (on: boolean) => sound.setPreference(on),
+      cue: sound.cue,
     }),
     [enabled, sound],
   );

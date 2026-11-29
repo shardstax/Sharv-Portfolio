@@ -91,13 +91,15 @@ function CameraRig({ store }: { store: LabStore }) {
   const eased = useRef({ x: 0, y: 0, swoop: 0 });
   useFrame(({ camera, invalidate }, delta) => {
     const pinned = Math.max(store.sections.skills?.coverage ?? 0, store.sections.work?.coverage ?? 0);
-    const weight = store.reduced || !store.pointer.inside ? 0 : 1 - pinned;
+    // The pointer steers on desktop, the phone's tilt on touch screens.
+    const source = store.pointer.inside ? store.pointer : store.tilt.active ? store.tilt : null;
+    const weight = store.reduced || !source ? 0 : 1 - pinned;
     const travel = store.reduced ? 0 : Math.sin(Math.PI * (store.stage - Math.floor(store.stage)));
     const k = 1 - Math.exp(-Math.min(delta, 0.1) * 3.2);
     const current = eased.current;
     const next = {
-      x: store.pointer.x * PARALLAX.x * weight,
-      y: store.pointer.y * PARALLAX.y * weight,
+      x: (source?.x ?? 0) * PARALLAX.x * weight,
+      y: (source?.y ?? 0) * PARALLAX.y * weight,
       swoop: travel,
     };
     const moving =

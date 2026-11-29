@@ -1,7 +1,9 @@
 /* Pure helpers for cookie-free analytics and the contact form (no I/O). Unit-tested in tests/backend-core.test.mjs. */
 import { createHash } from 'node:crypto';
 
-export const EVENT_KINDS = ['pageview', 'resume', 'ask', 'contact', 'outbound'] as const;
+export const EVENT_KINDS = ['pageview', 'resume', 'ask', 'contact', 'outbound', 'lab'] as const;
+/** A Lab event names a fixed action and a slug, never anything the visitor typed. */
+const LAB_EVENT = /^(section|open|scatter|enter):[a-z0-9-]{1,80}$/;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
 const BOT =
@@ -40,6 +42,7 @@ export function cleanPath(path: unknown) {
 
 export function cleanTarget(kind: EventKind, target: unknown) {
   const value = typeof target === 'string' ? target.trim() : '';
+  if (kind === 'lab') return LAB_EVENT.test(value) ? value : '';
   if (kind === 'outbound') {
     try {
       const url = new URL(value);

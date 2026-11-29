@@ -49,6 +49,15 @@ test('only safe, minimal data is kept', () => {
   assert.equal(cleanTarget('ask', '  What   did he build? ').length, 'What did he build?'.length);
 });
 
+test('Lab events record only a known action and a slug', () => {
+  assert.equal(cleanTarget('lab', 'section:experience'), 'section:experience');
+  assert.equal(cleanTarget('lab', 'open:air-stay'), 'open:air-stay');
+  assert.equal(cleanTarget('lab', 'enter:sound'), 'enter:sound');
+  assert.equal(cleanTarget('lab', 'scroll:hero'), '');
+  assert.equal(cleanTarget('lab', 'open:<script>'), '');
+  assert.equal(cleanTarget('lab', 'open:' + 'a'.repeat(81)), '');
+});
+
 test('event limiter allows a burst, then refuses until the window passes', () => {
   const hits = new Map();
   for (let i = 0; i < 3; i++) assert.equal(allowEvent(hits, 'v', 1000 + i, 3, 60_000), true);

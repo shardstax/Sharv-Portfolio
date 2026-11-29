@@ -14,6 +14,7 @@ import {
 } from '../work';
 import { paintOrbit, WorkCard } from './work-card';
 import { WorkPanel } from './work-panel';
+import { labMoment } from '../lab-analytics';
 
 const pad = (value: number) => String(value).padStart(2, '0');
 /** A soft light behind the carousel, tinted for the project in front. */
@@ -362,6 +363,7 @@ export function Work({
 
   function openCard(slot: number, card: HTMLElement) {
     if (slot !== frontSlot) return controls.current?.slot(slot);
+    labMoment('open', works[front].slug);
     setOpen({
       work: works[front],
       from: card.getBoundingClientRect(),

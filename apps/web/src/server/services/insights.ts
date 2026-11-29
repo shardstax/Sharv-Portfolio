@@ -45,10 +45,11 @@ export async function record(
   }
 }
 
-/** Beacon from the public site: page views and clicks on outside links. */
+/** Beacon from the public site: page views, clicks on outside links and moments in the Lab. */
 export async function track(request: Request, body: Record<string, unknown>) {
   const kind = String(body.kind ?? '') as EventKind;
-  if (kind !== 'pageview' && kind !== 'outbound') fail(400);
+  if (kind !== 'pageview' && kind !== 'outbound' && kind !== 'lab') fail(400);
+  if (kind === 'lab' && !cleanTarget(kind, body.target)) fail(400);
   await record(request, kind, body);
 }
 
@@ -95,6 +96,11 @@ export async function summary(range: number) {
   const links =
     await sql`SELECT target AS label, count(*) AS count, count(DISTINCT visitor) AS visitors FROM analytics_event
     WHERE kind = 'outbound' AND created_at >= ${since} GROUP BY target ORDER BY count DESC LIMIT 10`;
+  const [lab] = await sql`SELECT count(DISTINCT visitor) AS visitors FROM analytics_event
+    WHERE kind = 'pageview' AND path = '/lab' AND created_at >= ${since}`;
+  const labActions =
+    await sql`SELECT target AS label, count(*) AS count, count(DISTINCT visitor) AS visitors FROM analytics_event
+    WHERE kind = 'lab' AND created_at >= ${since} GROUP BY target ORDER BY count DESC LIMIT 60`;
   const questions =
     await sql`SELECT target, created_at FROM analytics_event WHERE kind = 'ask' AND created_at >= ${since} ORDER BY created_at DESC LIMIT 25`;
 
@@ -116,6 +122,7 @@ export async function summary(range: number) {
     referrers: count(referrers),
     devices: count(devices),
     links: count(links),
+    lab: { visitors: n(lab.visitors), actions: count(labActions) },
     questions: questions.map((r) => ({
       question: r.target as string,
       at: (r.created_at as Date).toISOString(),

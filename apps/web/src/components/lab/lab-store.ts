@@ -1,6 +1,7 @@
 import type { LabSettings } from '@/server/validation';
 import type { Tier } from './quality';
 import type { ProjectPoint } from './constellation';
+import type { SoundCue } from './sound-cues';
 
 export type SectionKey = Exclude<LabSettings['sections'][number]['key'], 'boot'>;
 export type LabSection = { key: SectionKey; title: string };
@@ -149,12 +150,16 @@ export class LabStore {
   measuredAt = 0;
   sections: Partial<Record<SectionKey, SectionFrame>> = {};
   pointer = { x: 0, y: 0, inside: false, pressed: false };
+  /** On phones, how far the device is tilted from where it rests, from -1 to 1 on each axis. */
+  tilt = { x: 0, y: 0, active: false };
   roleOffsets: number[] = [];
   constellation = new ConstellationView();
   tier: Tier = 'low';
   reduced = true;
   booting = false;
   invalidate: (() => void) | null = null;
+  /** Plays an interface sound when sound is on; scenes use it for moments they detect. */
+  cue: ((name: SoundCue) => void) | null = null;
   navigate: ((key: SectionKey) => void) | null = null;
 
   update(
@@ -172,6 +177,7 @@ export class LabStore {
         | 'booting'
         | 'invalidate'
         | 'navigate'
+        | 'cue'
       >
     >,
   ) {

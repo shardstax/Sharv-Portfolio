@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { orbitAngle, type LabWork } from '../work';
 import { WorkCover } from './work-cover';
 
@@ -27,13 +28,23 @@ export function paintOrbit(cards: HTMLElement[], position: number, width: number
   });
 }
 
-export function WorkLinks({ work, focusable = true }: { work: LabWork; focusable?: boolean }) {
+export function WorkLinks({
+  work,
+  focusable = true,
+  caseStudy = true,
+}: {
+  work: LabWork;
+  focusable?: boolean;
+  caseStudy?: boolean;
+}) {
   const tabIndex = focusable ? undefined : -1;
   return (
     <p className="lab-work-links">
-      <a href={`/projects/${encodeURIComponent(work.slug)}`} tabIndex={tabIndex}>
-        Case study <span aria-hidden="true">→</span>
-      </a>
+      {caseStudy && (
+        <Link href={`/lab/projects/${encodeURIComponent(work.slug)}`} tabIndex={tabIndex}>
+          Case study <span aria-hidden="true">→</span>
+        </Link>
+      )}
       {work.sourceUrl && (
         <a href={work.sourceUrl} target="_blank" rel="noreferrer" tabIndex={tabIndex}>
           Source

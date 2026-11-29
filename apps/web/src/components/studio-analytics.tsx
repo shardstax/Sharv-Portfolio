@@ -21,6 +21,7 @@ type Summary = {
   referrers: Row[];
   devices: Row[];
   links: Row[];
+  lab: { visitors: number; actions: Row[] };
   questions: { question: string; at: string }[];
 };
 
@@ -31,6 +32,15 @@ const RANGES = [
   { days: 365, label: '1 year' },
 ];
 const fmt = new Intl.NumberFormat();
+const CHAPTER_ORDER = ['hero', 'experience', 'skills', 'work', 'contact', 'portrait'];
+const LAB_CHAPTERS: Record<string, string> = {
+  hero: 'Name',
+  experience: 'Experience',
+  skills: 'Skills',
+  work: 'Selected work',
+  contact: 'Contact',
+  portrait: 'Principle (finale)',
+};
 
 function change(now: number, before: number) {
   if (!before) return now ? { text: 'new', cls: 'up' } : null;
@@ -114,6 +124,7 @@ function Table({
   name = 'Page',
   show = (r: Row) => r.label,
   visitors = true,
+  unit = visitors ? 'Views' : 'Count',
 }: {
   title: string;
   rows: Row[];
@@ -121,6 +132,7 @@ function Table({
   name?: string;
   show?: (r: Row) => React.ReactNode;
   visitors?: boolean;
+  unit?: string;
 }) {
   const max = Math.max(1, ...rows.map((r) => r.count));
   return (
@@ -134,7 +146,7 @@ function Table({
             <tr>
               <th>{name}</th>
               {visitors && <th className="num">Visitors</th>}
-              <th className="num">{visitors ? 'Views' : 'Count'}</th>
+              <th className="num">{unit}</th>
             </tr>
           </thead>
           <tbody>
@@ -203,6 +215,7 @@ export function StudioAnalytics() {
         { label: 'AI questions', value: t.ask, sub: null },
         { label: 'Messages', value: t.contact, sub: null },
         { label: 'Link clicks', value: t.outbound, sub: null },
+        { label: 'Lab visitors', value: data.lab.visitors, sub: null },
       ]
     : [];
   const pageName = (path: string) =>
@@ -213,6 +226,21 @@ export function StudioAnalytics() {
         : path === '/projects'
           ? 'All projects'
           : path;
+  const labActions = data?.lab.actions ?? [];
+  const reached = labActions
+    .filter((r) => r.label.startsWith('section:'))
+    .map((r) => ({ ...r, label: r.label.slice('section:'.length) }))
+    // Chapters read in story order, so the table shows how far visitors got.
+    .sort((a, b) => CHAPTER_ORDER.indexOf(a.label) - CHAPTER_ORDER.indexOf(b.label));
+  const moments = labActions.filter((r) => !r.label.startsWith('section:'));
+  const labMomentName = (label: string) => {
+    const [action, detail] = label.split(':');
+    if (action === 'open') return `Opened ${titles[detail] ?? detail}`;
+    if (action === 'scatter') return 'Held the portrait to scatter it';
+    if (detail === 'sound') return 'Entered with sound';
+    if (detail === 'quiet') return 'Entered quietly';
+    return 'Entered straight away (returning visitor)';
+  };
   const linkName = (url: string) =>
     url === 'mailto:' ? 'Email (mailto)' : url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 
@@ -301,6 +329,21 @@ export function StudioAnalytics() {
               rows={data.links}
               empty="No outside links clicked yet."
               show={(r) => linkName(r.label)}
+            />
+            <Table
+              title="Lab: how far visitors got"
+              name="Chapter"
+              rows={reached}
+              empty="Nobody has stepped inside the Lab yet."
+              show={(r) => LAB_CHAPTERS[r.label] ?? r.label}
+            />
+            <Table
+              title="Lab: what visitors did"
+              name="Moment"
+              rows={moments}
+              unit="Times"
+              empty="No projects opened or portraits scattered yet."
+              show={(r) => labMomentName(r.label)}
             />
             <Table
               title="Devices"

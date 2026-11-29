@@ -96,6 +96,7 @@ export const getLabData = cache(async () => {
     lab,
     ...identity,
     contactForm: config?.contactForm !== false,
+    origin: config?.canonicalOrigin || null,
     projects: lineup,
     experience: sections?.experience ?? [],
     skills: sections?.skills ?? [],

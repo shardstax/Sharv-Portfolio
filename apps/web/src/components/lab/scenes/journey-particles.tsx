@@ -97,11 +97,13 @@ export function JourneyParticles({
     u.uFacePresence.value = 0;
     const motion = !store.reduced;
     const dt = Math.min(0.1, delta);
+    const calm = u.uGlitch.value === 0;
     u.uGlitch.value = electricity.advance(
       dt,
       motion && !store.booting && !!store.sections.portrait?.coverage && !!cloud?.photo,
     );
     u.uGlitchSeed.value = electricity.seed;
+    if (calm && u.uGlitch.value > 0) store.cue?.('crackle');
     if (!points.current.visible) return;
     u.uFrom.value = SECTION_ORDER.findIndex((key) => key === from);
     u.uTo.value = SECTION_ORDER.findIndex((key) => key === to);

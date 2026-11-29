@@ -1,5 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react';
 import Lenis from 'lenis';
+import { labMoment } from './lab-analytics';
 import { clamp, journeyStage, roleOrbit, type LabSection, type LabStore, type SectionKey } from './lab-store';
 
 /** How far, in viewports, the scroll target may run ahead of the page. */
@@ -219,11 +220,13 @@ export function useLabPointer(store: LabStore, enabled: boolean) {
         return;
       move(e);
       origin = { x: e.clientX, y: e.clientY, id: e.pointerId };
-      if (e.pointerType === 'touch')
-        timer = window.setTimeout(() => {
-          pointer.pressed = true;
-        }, 330);
-      else pointer.pressed = true;
+      const press = () => {
+        pointer.pressed = true;
+        labMoment('scatter', 'face');
+        store.cue?.('scatter');
+      };
+      if (e.pointerType === 'touch') timer = window.setTimeout(press, 330);
+      else press();
     };
     const up = (e: PointerEvent) => {
       if (e.pointerId === origin?.id) release();

@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useState, type CSSProperties } from 'react';
 import type { LabSettings } from '@/server/validation';
+import { labMoment } from '../lab-analytics';
 import type { LabStore } from '../lab-store';
 
 function Principle({ text, highlight }: { text: string; highlight: string }) {
@@ -104,6 +105,10 @@ export function Portrait({
               onKeyDown={(event) => {
                 if (event.key === ' ' || event.key === 'Enter') {
                   event.preventDefault();
+                  if (!event.repeat) {
+                    labMoment('scatter', 'face');
+                    store.cue?.('scatter');
+                  }
                   store.scatter(true);
                 }
               }}

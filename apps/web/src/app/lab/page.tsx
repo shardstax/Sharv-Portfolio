@@ -1,23 +1,26 @@
 import type { Metadata } from 'next';
-import { JetBrains_Mono, Space_Grotesk } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import { LabExperience } from '@/components/lab/lab-experience';
 import { workCards } from '@/components/lab/work';
 import { getLabData } from '@/lib/content';
+import { display, mono } from './fonts';
 import './lab.css';
 import './lab-work.css';
 import './lab-contact.css';
 import './lab-gate.css';
 import './lab-motion.css';
 
-const display = Space_Grotesk({ subsets: ['latin'], variable: '--lab-display', display: 'swap' });
-const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--lab-mono', display: 'swap' });
-
 export async function generateMetadata(): Promise<Metadata> {
-  const name = (await getLabData())?.profile.name;
+  const data = await getLabData();
+  const name = data?.profile.name;
+  const title = name ? `${name} · Lab` : 'Lab';
+  const description = 'An interactive portrait of the work and the person behind it.';
   return {
-    title: name ? `${name} · Lab` : 'Lab',
-    description: 'An interactive portrait of the work and the person behind it.',
+    title,
+    description,
+    openGraph: { type: 'website', title, description, url: '/lab' },
+    twitter: { card: 'summary_large_image', title, description },
+    ...(data?.origin ? { metadataBase: new URL(data.origin) } : {}),
   };
 }
 

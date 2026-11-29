@@ -21,10 +21,12 @@ import { LabGate, rememberVisit, shouldAsk, type GateStep } from './chrome/lab-g
 import { useLabSound } from './sound';
 import { contentSections, LabStore } from './lab-store';
 import { useLabMagnets } from './motion/use-lab-magnets';
+import { askForTilt, useDeviceTilt } from './motion/use-device-tilt';
 import { useLabHolds } from './motion/use-lab-holds';
 import { toTop, useLabLanding } from './motion/use-lab-landing';
 import { useLabTilt } from './motion/use-lab-tilt';
 import { useLabReveal } from './motion/use-lab-reveal';
+import { labMoment, labVisit } from './lab-analytics';
 import { detectTier, type Tier } from './quality';
 import { Hero } from './sections/hero';
 import { Portrait } from './sections/portrait';
@@ -121,10 +123,14 @@ export function LabExperience({
   useLabMagnets(root, motion && mouse);
   useLabTilt(root, motion && mouse);
   useLabPointer(store, !!tier && !reduced);
+  useDeviceTilt(store, !!tier && !reduced);
   const enter = useCallback(
     (withSound: boolean | null) => {
       if (withSound !== null) sound.choose(withSound);
+      void askForTilt();
+      if (withSound) window.setTimeout(() => sound.cue('bloom'), 120);
       rememberVisit();
+      labMoment('enter', withSound === null ? 'returning' : withSound ? 'sound' : 'quiet');
       // Whatever the browser restored or a link asked for, the story starts at the name.
       toTop();
       store.update({ booting: false });
@@ -134,6 +140,19 @@ export function LabExperience({
     },
     [sound, store],
   );
+  useEffect(labVisit, []);
+  useEffect(() => {
+    store.update({ cue: sound.cue });
+    return () => store.update({ cue: null });
+  }, [store, sound]);
+  const arrived = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!entered || !active) return;
+    labMoment('section', active);
+    // A rush of air each time the particles carry the visitor to another chapter.
+    if (arrived.current && arrived.current !== active) sound.cue('whoosh');
+    arrived.current = active;
+  }, [entered, active, sound]);
   const onReady = useCallback(() => setReady(true), []);
   const onFailure = useCallback(() => {
     setTier(null);
