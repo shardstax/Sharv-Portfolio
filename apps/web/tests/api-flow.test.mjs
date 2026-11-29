@@ -8,6 +8,7 @@ import { before, describe, test } from 'node:test';
 import { deflateSync } from 'node:zlib';
 import postgres from 'postgres';
 import { PDFDocument } from 'pdf-lib';
+import { STARTING_STORY } from '../src/components/lab/story.ts';
 
 const BASE = process.env.API_BASE;
 const skip = !BASE && 'set API_BASE to run API integration tests';
@@ -455,7 +456,7 @@ describe('API', { skip }, () => {
     assert.ok((await owner.req('GET', '/admin/audit')).json.length > 0);
   });
 
-  test('Lab settings: validate, save, publish media, and restore history', async () => {
+  test('Lab settings: validate, save, publish story and media, and restore history', async () => {
     const anon = new Client();
     assert.equal((await anon.req('GET', '/admin/lab')).status, 401);
     await anon.refresh();
@@ -503,6 +504,38 @@ describe('API', { skip }, () => {
       JSON.stringify(invalid.json),
     );
 
+    const [name, puzzle] = STARTING_STORY;
+    const contact = STARTING_STORY.at(-1);
+    const invalidStories = [
+      ['story', [name, contact]],
+      [
+        'story',
+        [name, ...Array.from({ length: 15 }, (_, index) => ({ ...puzzle, id: `puzzle-${index}` })), contact],
+      ],
+      ['story[0].scene', [puzzle, name, contact]],
+      ['story[1].scene', [name, { ...name, id: puzzle.id }, contact]],
+      ['story[1].id', [name, { ...puzzle, id: name.id }, contact]],
+      ['story[1].id', [name, { ...puzzle, id: 'Invalid ID' }, contact]],
+      ['story', [name, puzzle, { ...contact, scene: 'lights' }]],
+      ['story[1].title', [name, { ...puzzle, title: '' }, contact]],
+      ['story[1].title', [name, { ...puzzle, title: 'a'.repeat(91) }, contact]],
+      ['story[1].line', [name, { ...puzzle, line: 'a'.repeat(161) }, contact]],
+      ['story[1].line', [name, { ...puzzle, line: '{employer}' }, contact]],
+      [
+        'story[1].link.label',
+        [name, { ...puzzle, link: { type: 'skills', label: 'a'.repeat(61) } }, contact],
+      ],
+      [
+        'story[1].link.url',
+        [name, { ...puzzle, link: { type: 'url', label: 'Open', url: 'http://example.com/' } }, contact],
+      ],
+    ];
+    for (const [field, story] of invalidStories) {
+      const result = await owner.req('PUT', '/admin/lab', { body: { version, lab: { ...lab, story } } });
+      assert.equal(result.status, 400, field);
+      assert.ok(result.json.fieldErrors['lab.' + field], JSON.stringify(result.json));
+    }
+
     const missingImage = await owner.req('PUT', '/admin/lab', {
       body: {
         version,
@@ -535,6 +568,7 @@ describe('API', { skip }, () => {
           ? { ...section, enabled: section.key === 'boot' }
           : section,
       ),
+      story: STARTING_STORY,
     };
     const legacy = {
       ...changed,
@@ -548,6 +582,7 @@ describe('API', { skip }, () => {
       copy: { ...changed.copy, beyondTitle: 'Old gallery' },
       beyond: [{ mediaId: '00000000-0000-4000-8000-000000000000', caption: 'Old image' }],
     };
+    delete legacy.story;
     const saved = await owner.req('PUT', '/admin/lab', { body: { version, lab: legacy } });
     assert.equal(saved.status, 200, JSON.stringify(saved.json));
     let latestVersion = saved.json.version;
@@ -556,12 +591,32 @@ describe('API', { skip }, () => {
       assert.deepEqual((await anon.req('GET', '/public/lab')).json, currentPublic.json);
       assert.equal((await anon.req('GET', mediaPath)).status, 404);
 
+      const customStory = [
+        { ...name, line: 'Meet {name}.' },
+        {
+          ...puzzle,
+          title: '{projects} projects',
+          line: 'Built while working as {role} at {company}.',
+          link: { type: 'url', label: 'More from {name}', url: 'https://example.com/work' },
+        },
+        contact,
+      ];
+      const edited = { ...changed, story: customStory };
+      const storySaved = await owner.req('PUT', '/admin/lab', {
+        body: { version: latestVersion, lab: edited },
+      });
+      assert.equal(storySaved.status, 200, JSON.stringify(storySaved.json));
+      latestVersion = storySaved.json.version;
+      assert.deepEqual(storySaved.json.lab.story, customStory);
+      assert.deepEqual((await owner.req('GET', '/admin/lab')).json.lab.story, customStory);
+      assert.deepEqual((await anon.req('GET', '/public/lab')).json, currentPublic.json);
+
       const stale = await owner.req('POST', '/admin/lab/publish', { body: { version } });
       assert.equal(stale.status, 409);
       const published = await owner.req('POST', '/admin/lab/publish', { body: { version: latestVersion } });
       assert.equal(published.status, 200);
       assert.equal(published.json.published, true);
-      assert.deepEqual((await anon.req('GET', '/public/lab')).json, changed);
+      assert.deepEqual((await anon.req('GET', '/public/lab')).json, edited);
       assert.equal((await anon.req('GET', mediaPath, { raw: true })).status, 200);
       assert.equal((await owner.req('DELETE', '/admin/media/' + image.json.id)).status, 409);
     } finally {

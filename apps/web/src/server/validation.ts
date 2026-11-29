@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { STARTING_STORY, STORY_SCENES, STORY_TOKENS } from '@/components/lab/story';
 import { ApiError } from './http';
 import { isGitHubUsername } from './github-pulse-core';
 
@@ -335,6 +336,65 @@ function validOrigin(value: string) {
 const LAB_SECTION_KEYS = ['boot', 'hero', 'experience', 'skills', 'work', 'contact', 'portrait'] as const;
 const labText = (max: number) => z.string().max(max).default('');
 
+const storyPlaceholders = new Set(STORY_TOKENS.map((token) => `{${token}}`));
+const storyText = (max: number) =>
+  z
+    .string()
+    .max(max)
+    .refine(
+      (value) => [...value.matchAll(/\{[^{}]+\}/g)].every(([token]) => storyPlaceholders.has(token)),
+      'Use only {name}, {projects}, {role}, and {company} as tokens',
+    );
+const storyLinkLabel = storyText(60).refine((value) => !blank(value), 'Enter a link label');
+const storyChapter = z
+  .object({
+    id: z.string().regex(SLUG, 'Use a lowercase slug'),
+    scene: z.enum(STORY_SCENES.map(({ key }) => key)),
+    title: storyText(90),
+    line: storyText(160),
+    link: z.discriminatedUnion('type', [
+      z.object({ type: z.literal('none') }),
+      z.object({ type: z.literal('role') }),
+      z.object({ type: z.enum(['skills', 'projects', 'contact']), label: storyLinkLabel }),
+      z.object({
+        type: z.literal('url'),
+        label: storyLinkLabel,
+        url: z
+          .string()
+          .trim()
+          .refine((value) => /^https:\/\//i.test(value) && isHttpsUrl(value), 'Enter a valid HTTPS URL'),
+      }),
+    ]),
+  })
+  .superRefine(({ scene, title }, ctx) => {
+    if (scene !== 'name' && blank(title))
+      ctx.addIssue({ code: 'custom', path: ['title'], message: 'Enter a chapter title' });
+  });
+
+const labStory = z
+  .array(storyChapter)
+  .min(3, 'Add at least 3 chapters')
+  .max(16, 'Use at most 16 chapters')
+  .superRefine((story, ctx) => {
+    const ids = new Set<string>();
+    for (const [index, chapter] of story.entries()) {
+      if (ids.has(chapter.id))
+        ctx.addIssue({ code: 'custom', path: [index, 'id'], message: 'Chapter IDs must be unique' });
+      ids.add(chapter.id);
+      if (index === 0 && chapter.scene !== 'name')
+        ctx.addIssue({ code: 'custom', path: [index, 'scene'], message: 'Start with the Name scene' });
+      if (index !== 0 && chapter.scene === 'name')
+        ctx.addIssue({
+          code: 'custom',
+          path: [index, 'scene'],
+          message: 'Use the Name scene only at the start',
+        });
+    }
+    if (!story.some(({ scene }) => scene === 'contact'))
+      ctx.addIssue({ code: 'custom', message: 'Include at least one Contact scene' });
+  })
+  .prefault(STARTING_STORY);
+
 export const labSchema = z
   .object({
     enabled: z.boolean().default(true),
@@ -372,6 +432,7 @@ export const labSchema = z
       })
       .prefault({ frontMediaId: null, angleMediaId: null, depthMediaId: null }),
     projects: z.array(z.string().max(100).regex(SLUG, 'Use a valid project slug')).max(24).default([]),
+    story: labStory,
   })
   .superRefine((lab, ctx) => {
     if (

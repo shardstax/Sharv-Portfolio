@@ -1,5 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
+import { currentRole } from '@/components/lab/story';
 import type {
   PublicBlueprint,
   PortfolioData,
@@ -94,6 +95,8 @@ export const getLabData = cache(async () => {
   }
   return {
     lab,
+    story: lab.story,
+    currentRole: currentRole(sections?.experience ?? []),
     ...identity,
     contactForm: config?.contactForm !== false,
     origin: config?.canonicalOrigin || null,

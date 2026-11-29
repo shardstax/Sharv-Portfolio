@@ -5,8 +5,11 @@ import { useRouter } from 'next/navigation';
 import { FieldError, fieldError } from './field-error';
 import { LabMediaField } from './lab-media-field';
 import { LabMusicField } from './lab-music-field';
+import { LabStoryField, moveItem, OrderButtons } from './lab-story-field';
+import { currentRole, type StoryValues } from './lab/story';
 import { RevisionHistory } from './revision-history';
 import { mutate, uploadStudioMedia, validationErrors } from '@/lib/studio-api';
+import type { ExperienceEntry, Profile } from '@/lib/types';
 import type { LabSettings } from '@/server/validation';
 
 type Draft = { lab: LabSettings; version: number; published: boolean };
@@ -44,41 +47,6 @@ const portraitSlots = [
   ['depthMediaId', 'Depth map'],
 ] as const;
 
-function moveItem<T>(items: T[], index: number, by: number) {
-  const next = [...items];
-  const [item] = next.splice(index, 1);
-  next.splice(index + by, 0, item);
-  return next;
-}
-
-function OrderButtons({
-  label,
-  index,
-  count,
-  onMove,
-}: {
-  label: string;
-  index: number;
-  count: number;
-  onMove: (by: number) => void;
-}) {
-  return (
-    <span className="studio-lineup-move">
-      <button type="button" disabled={index === 0} onClick={() => onMove(-1)} aria-label={`Move ${label} up`}>
-        ↑
-      </button>
-      <button
-        type="button"
-        disabled={index === count - 1}
-        onClick={() => onMove(1)}
-        aria-label={`Move ${label} down`}
-      >
-        ↓
-      </button>
-    </span>
-  );
-}
-
 async function loadProjects(signal: AbortSignal) {
   const projects: ProjectChoice[] = [];
   for (let page = 0; ; page++) {
@@ -95,7 +63,12 @@ async function loadProjects(signal: AbortSignal) {
   }
 }
 
-function LabProjects({ selected, onChange }: { selected: string[]; onChange: (slugs: string[]) => void }) {
+async function readPublished<T>(resource: string, signal: AbortSignal): Promise<T | null> {
+  const response = await fetch('/api/v1/public/' + resource, { cache: 'no-store', signal });
+  return response.ok ? ((await response.json()) as T) : null;
+}
+
+function useLabProjects() {
   const [projects, setProjects] = useState<ProjectChoice[] | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -107,7 +80,20 @@ function LabProjects({ selected, onChange }: { selected: string[]; onChange: (sl
       });
     return () => controller.abort();
   }, []);
+  return { projects, error };
+}
 
+function LabProjects({
+  projects,
+  error,
+  selected,
+  onChange,
+}: {
+  projects: ProjectChoice[] | null;
+  error: string;
+  selected: string[];
+  onChange: (slugs: string[]) => void;
+}) {
   if (!projects) return <p role="status">{error || 'Loading projects…'}</p>;
   if (!projects.length && !selected.length) return <p className="studio-muted">No projects yet.</p>;
 
@@ -160,10 +146,12 @@ export function LabEditor() {
   const router = useRouter();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [form, setForm] = useState<LabSettings | null>(null);
+  const [storyValues, setStoryValues] = useState<StoryValues>({});
   const [action, setAction] = useState<Action | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState('');
   const [depthError, setDepthError] = useState('');
+  const { projects, error: projectsError } = useLabProjects();
   const dirty = !!form && !!draft && JSON.stringify(form) !== JSON.stringify(draft.lab);
   const busy = action !== null;
 
@@ -187,6 +175,21 @@ export function LabEditor() {
   }, [router]);
 
   useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    const profile = readPublished<Pick<Profile, 'name'>>('profile', signal);
+    const sections = readPublished<{ experience: ExperienceEntry[] }>('sections', signal);
+    Promise.allSettled([profile, sections]).then(([profile, sections]) => {
+      if (signal.aborted) return;
+      setStoryValues({
+        name: profile.status === 'fulfilled' ? profile.value?.name : undefined,
+        ...(sections.status === 'fulfilled' && currentRole(sections.value?.experience ?? [])),
+      });
+    });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
       if (dirty) event.preventDefault();
     };
@@ -196,6 +199,19 @@ export function LabEditor() {
 
   function update<K extends keyof LabSettings>(key: K, value: LabSettings[K]) {
     setForm((current) => (current ? { ...current, [key]: value } : current));
+  }
+
+  function updateStory(story: LabSettings['story']) {
+    if (story.length !== form?.story.length || story.some(({ id }, index) => id !== form?.story[index]?.id)) {
+      setErrors((current) =>
+        Object.fromEntries(
+          Object.entries(current).filter(
+            ([field]) => field !== 'lab.story' && !field.startsWith('lab.story['),
+          ),
+        ),
+      );
+    }
+    update('story', story);
   }
 
   function setPortraitMedia(key: (typeof portraitSlots)[number][0], id: string | null) {
@@ -267,6 +283,13 @@ export function LabEditor() {
   }
 
   const errorAt = (field: string) => fieldError(errors, 'lab.' + field);
+  const publishedSlugs =
+    projects && new Set(projects.filter(({ published }) => published).map(({ slug }) => slug));
+  const labProjectCount = publishedSlugs
+    ? form?.projects.length
+      ? form.projects.filter((slug) => publishedSlugs.has(slug)).length
+      : publishedSlugs.size
+    : undefined;
 
   return (
     <div className="studio-wrap">
@@ -283,6 +306,13 @@ export function LabEditor() {
             {dirty ? 'Unsaved changes' : draft.published ? 'Published' : 'Draft saved'}
           </div>
           <form className="studio-form studio-card" onSubmit={save}>
+            <LabStoryField
+              story={form.story}
+              values={{ ...storyValues, projects: labProjectCount }}
+              disabled={busy}
+              errors={errors}
+              onChange={updateStory}
+            />
             <fieldset className="studio-fieldset" disabled={busy}>
               <legend>General</legend>
               <label className="studio-check">
@@ -427,7 +457,12 @@ export function LabEditor() {
             <fieldset className="studio-fieldset" disabled={busy}>
               <legend>Projects in the Lab</legend>
               <p className="studio-muted">None selected uses the main site&apos;s order</p>
-              <LabProjects selected={form.projects} onChange={(slugs) => update('projects', slugs)} />
+              <LabProjects
+                projects={projects}
+                error={projectsError}
+                selected={form.projects}
+                onChange={(slugs) => update('projects', slugs)}
+              />
               <FieldError message={errorAt('projects')} />
             </fieldset>
             <div className="studio-actions">
