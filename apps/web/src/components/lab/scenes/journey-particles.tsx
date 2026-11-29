@@ -13,6 +13,11 @@ import { journeyShapes } from './journey-shapes';
 import { journeyUniforms, layoutJourney } from './journey-layout';
 import type { PlanetOrbit } from './use-planet-orbit';
 
+/** How long the visitor must hold for the face to scatter across the whole screen. */
+const SCATTER_BUILD_SECONDS = 2.2;
+/** How slowly the particles drift home after release (the time constant of the decay). */
+const SCATTER_RETURN_SECONDS = 1.5;
+
 export type JourneyProps = {
   name: string;
   family: string;
@@ -122,7 +127,14 @@ export function JourneyParticles({
     // The turn snaps rather than following the pointer, so the in-between scan only flashes by.
     const turn = motion && pointer.inside && cloud?.turnColors && pointer.x < -0.33 ? 1 : 0;
     u.uTurn.value = MathUtils.lerp(u.uTurn.value, turn, k * 0.45);
-    u.uScatter.value = MathUtils.lerp(u.uScatter.value, motion && pointer.pressed ? 1 : 0, k);
+    // Holding builds the scatter up over a couple of seconds; letting go eases it back slowly.
+    const scatter = u.uScatter.value;
+    u.uScatter.value =
+      motion && pointer.pressed
+        ? Math.min(1, scatter + dt / SCATTER_BUILD_SECONDS)
+        : scatter > 0.002
+          ? scatter * Math.exp(-dt / SCATTER_RETURN_SECONDS)
+          : 0;
 
     u.uIntroSeconds.value = !motion
       ? 4.2

@@ -1,13 +1,14 @@
 .lab .lab-work {
   --work-gutter: max(var(--lab-inset), calc((100% - 1320px) / 2));
   --work-card: min(46vw, 650px);
-  --work-height: clamp(230px, 32svh, 350px);
+  /* Tall enough for a four-line summary, the tags and the links without crowding the edge. */
+  --work-height: clamp(320px, 44svh, 470px);
 }
 .lab .lab-work-stage {
   display: grid;
   position: relative;
   min-height: max(660px, 100svh);
-  grid-template-rows: auto minmax(290px, 1fr) auto auto;
+  grid-template-rows: auto minmax(340px, 1fr) auto auto;
   gap: clamp(10px, 1.6svh, 24px);
   padding-block: clamp(74px, 10svh, 120px) clamp(52px, 7svh, 94px);
   overflow: clip;
@@ -377,7 +378,7 @@
   font-size: clamp(14px, 1.06vw, 17px);
   line-height: 1.5;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
   overflow: hidden;
   overflow-wrap: anywhere;

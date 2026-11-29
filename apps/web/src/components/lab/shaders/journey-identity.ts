@@ -46,7 +46,16 @@ Sample faceTarget(vec3 seed) {
   face.yz = mat2(cx,sx,-sx,cx) * face.yz;
   face *= uFaceLayout.z;
   face.xy += uFaceLayout.xy;
-  face += ray * uScatter*(0.4+seed.z*1.8);
+  // Holding scatters the face further and further, spiralling out until it fills the screen;
+  // letting go draws every particle home on its own slightly delayed, swirling path.
+  if (uScatter > 0.) {
+    float spread = smoothstep(0.,1.,clamp(uScatter*1.35-seed.x*0.35,0.,1.));
+    vec2 offset = face.xy-uFaceLayout.xy;
+    float turn = spread*(1.2+2.6*seed.y)*(seed.z > 0.5 ? 1. : -1.);
+    vec2 swirl = mat2(cos(turn),-sin(turn),sin(turn),cos(turn))*offset;
+    face.xy = uFaceLayout.xy + mix(offset,swirl,spread) + ray.xy*(0.25+seed.z)*uViewport*0.6*spread;
+    face.z += ray.z*2.5*spread;
+  }
 
   float defocus = min(1.,abs(face.z/max(uFaceLayout.z,0.001))*3.)*0.6;
   vec3 photo = mix(portraitColor,turnColor,uTurn);
