@@ -94,6 +94,11 @@ describe('API', { skip }, () => {
   test('public endpoints answer, missing content is 404', async () => {
     const anon = new Client();
     assert.deepEqual((await anon.req('GET', '/health')).json, { status: 'ok' });
+    // A fresh database seeds the profile as a draft only; it is public once published.
+    if ((await anon.req('GET', '/public/profile')).status === 404) {
+      const { version } = (await owner.req('GET', '/admin/profile')).json;
+      assert.equal((await owner.req('POST', '/admin/profile/publish', { body: { version } })).status, 200);
+    }
     for (const path of [
       '/public/profile',
       '/public/projects',
