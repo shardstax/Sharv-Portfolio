@@ -104,7 +104,12 @@ export function JourneyParticles({
     );
     u.uGlitchSeed.value = electricity.seed;
     if (calm && u.uGlitch.value > 0) store.cue?.('crackle');
-    if (!points.current.visible) return;
+    if (!points.current.visible) {
+      // Off screen the portrait is whole again, and so is the music.
+      u.uScatter.value = 0;
+      store.muffle?.(0);
+      return;
+    }
     u.uFrom.value = SECTION_ORDER.findIndex((key) => key === from);
     u.uTo.value = SECTION_ORDER.findIndex((key) => key === to);
     u.uTravel.value = store.stage - index;
@@ -137,6 +142,7 @@ export function JourneyParticles({
         : scatter > 0.002
           ? scatter * Math.exp(-dt / SCATTER_RETURN_SECONDS)
           : 0;
+    store.muffle?.(u.uScatter.value);
 
     u.uIntroSeconds.value = !motion
       ? 4.2

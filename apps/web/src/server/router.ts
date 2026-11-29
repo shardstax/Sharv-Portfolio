@@ -32,6 +32,7 @@ import * as misc from './services/misc';
 import * as ai from './services/ai';
 import * as insights from './services/insights';
 import * as lab from './services/lab';
+import { publishedGitHubPulse } from './services/github-pulse';
 
 type Ctx = {
   request: Request;
@@ -78,6 +79,11 @@ route('GET', 'health', 'public', async () => json({ status: 'ok' }));
 route('GET', 'public/profile', 'public', async () => json(await content.publishedProfile()));
 route('GET', 'public/site-config', 'public', async () => json(await content.publishedSiteConfig()));
 route('GET', 'public/lab', 'public', async () => json(await lab.publishedLab()));
+route('GET', 'public/github-pulse', 'public', async ({ url }) => {
+  const place = url.searchParams.get('place');
+  if (place !== 'lab' && place !== 'site') throw new ApiError(400, 'Place must be lab or site');
+  return json(await publishedGitHubPulse(place), 200, { 'Cache-Control': 'public, max-age=300' });
+});
 route('GET', 'public/projects', 'public', async () => json(await projects.publishedProjects()));
 route('GET', 'public/projects/:slug', 'public', async ({ params }) =>
   json(await projects.publishedProject(params[0])),

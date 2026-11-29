@@ -160,6 +160,10 @@ export class LabStore {
   invalidate: (() => void) | null = null;
   /** Plays an interface sound when sound is on; scenes use it for moments they detect. */
   cue: ((name: SoundCue) => void) | null = null;
+  /** Tells the soundtrack how much is happening on screen, from 0 (at rest) to 1. */
+  score: ((energy: number) => void) | null = null;
+  /** Muffles the soundtrack while the portrait is scattered, from 0 (clear) to 1. */
+  muffle: ((amount: number) => void) | null = null;
   navigate: ((key: SectionKey) => void) | null = null;
 
   update(
@@ -178,6 +182,8 @@ export class LabStore {
         | 'invalidate'
         | 'navigate'
         | 'cue'
+        | 'score'
+        | 'muffle'
       >
     >,
   ) {

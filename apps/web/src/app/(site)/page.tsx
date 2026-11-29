@@ -1,5 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { GitHubPulse } from '@/components/site/github-pulse';
+import { LabDoor } from '@/components/site/lab-door';
 import type { ReactNode } from 'react';
 import { getPublishedLabSettings, getPublicPortfolioData } from '@/lib/content';
 import { resolveBlueprint } from '@/lib/blueprint';
@@ -453,11 +455,6 @@ export default async function Home() {
                 )}
                 {resume && <ResumeButton href={resume} />}
                 <SummaryButton />
-                {lab?.enabled && lab.mainSiteLink && (
-                  <Link href="/lab" className="pf-btn" prefetch={false}>
-                    Step inside <ArrowRight size={16} />
-                  </Link>
-                )}
                 <span className="pf-hero-socials">
                   {contact.socials.map((social) => (
                     <a
@@ -480,6 +477,12 @@ export default async function Home() {
                   </a>
                 </span>
               </div>
+              {lab?.enabled && lab.mainSiteLink && (
+                <div className="pf-rise" style={{ '--d': 5 } as React.CSSProperties}>
+                  <LabDoor />
+                </div>
+              )}
+              <GitHubPulse />
             </div>
             {config.theme?.heroMotifEnabled !== false && flows.length > 0 && (
               <div className="pf-hero-visual pf-rise" style={{ '--d': 3 } as React.CSSProperties}>

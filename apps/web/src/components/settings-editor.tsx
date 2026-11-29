@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { mutate, validationErrors } from '@/lib/studio-api';
 import { FieldError, fieldError } from '@/components/field-error';
 import type { SectionConfig } from '@/lib/types';
+import { githubUsernameFromProfile } from '@/server/github-pulse-core';
 type Settings = {
   siteTitle: string;
   siteDescription: string;
@@ -19,6 +20,7 @@ type Settings = {
   copy?: SiteCopy;
   bookingUrl?: string | null;
   contactForm?: boolean;
+  githubPulse: { lab: boolean; site: boolean; username: string };
 };
 type Draft = { config: Settings; version: number; published: boolean };
 export function SettingsEditor() {
@@ -28,6 +30,7 @@ export function SettingsEditor() {
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState('');
+  const [profileGitHubUsername, setProfileGitHubUsername] = useState('');
   const dirty = !!form && !!draft && JSON.stringify(form) !== JSON.stringify(draft.config);
   useEffect(() => {
     fetch('/api/v1/admin/site-config', { cache: 'no-store' })
@@ -43,6 +46,15 @@ export function SettingsEditor() {
       })
       .catch(() => setMessage('Could not load settings. Check the API connection.'));
   }, [router]);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/v1/public/profile', { cache: 'no-store', signal: controller.signal })
+      .then(async (response) => {
+        if (response.ok) setProfileGitHubUsername(githubUsernameFromProfile(await response.json()));
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
       if (dirty) e.preventDefault();
@@ -189,6 +201,48 @@ export function SettingsEditor() {
                   onChange={(e) => setForm({ ...form, bookingUrl: e.target.value || null })}
                 />
                 <FieldError message={fieldError(errors, 'config.bookingUrl')} />
+              </label>
+            </fieldset>
+            <fieldset className="studio-relations" disabled={busy}>
+              <legend>GitHub pulse</legend>
+              <p className="studio-muted">
+                Shows recent public GitHub activity. Leave the username blank to use the published profile
+                link.
+              </p>
+              <label className="studio-check">
+                <input
+                  type="checkbox"
+                  checked={form.githubPulse.lab}
+                  onChange={(e) =>
+                    setForm({ ...form, githubPulse: { ...form.githubPulse, lab: e.target.checked } })
+                  }
+                />{' '}
+                Show on the Lab
+              </label>
+              <label className="studio-check">
+                <input
+                  type="checkbox"
+                  checked={form.githubPulse.site}
+                  onChange={(e) =>
+                    setForm({ ...form, githubPulse: { ...form.githubPulse, site: e.target.checked } })
+                  }
+                />{' '}
+                Show on the main site
+              </label>
+              <label style={{ width: '100%' }}>
+                GitHub username
+                <input
+                  type="text"
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={39}
+                  placeholder={profileGitHubUsername}
+                  value={form.githubPulse.username}
+                  onChange={(e) =>
+                    setForm({ ...form, githubPulse: { ...form.githubPulse, username: e.target.value } })
+                  }
+                />
+                <FieldError message={fieldError(errors, 'config.githubPulse.username')} />
               </label>
             </fieldset>
             <SiteCopySettings

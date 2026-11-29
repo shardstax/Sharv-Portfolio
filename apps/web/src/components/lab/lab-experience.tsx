@@ -28,6 +28,7 @@ import { useLabTilt } from './motion/use-lab-tilt';
 import { useLabReveal } from './motion/use-lab-reveal';
 import { labMoment, labVisit } from './lab-analytics';
 import { detectTier, type Tier } from './quality';
+import { SKIES, skyPhase, type SkyPhase } from './sky';
 import { Hero } from './sections/hero';
 import { Portrait } from './sections/portrait';
 import { Experience } from './sections/experience';
@@ -111,6 +112,8 @@ export function LabExperience({
     lab.musicVolume,
   );
   const [reduced, setReduced] = useState(true);
+  // The sky follows the visitor's own clock, so it is only known in the browser.
+  const [sky, setSky] = useState<SkyPhase>('night');
   const [mouse, setMouse] = useState(false);
   const [orb, setOrb] = useState(false);
   const [nameReady, setNameReady] = useState(false);
@@ -142,8 +145,8 @@ export function LabExperience({
   );
   useEffect(labVisit, []);
   useEffect(() => {
-    store.update({ cue: sound.cue });
-    return () => store.update({ cue: null });
+    store.update({ cue: sound.cue, score: sound.score, muffle: sound.muffle });
+    return () => store.update({ cue: null, score: null, muffle: null });
   }, [store, sound]);
   const arrived = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -183,6 +186,7 @@ export function LabExperience({
       setTier(detected);
       setAsk(shouldAsk(bootMode));
       setDetected(true);
+      setSky(skyPhase(new Date().getHours()));
       setReady(!detected);
     });
     document.fonts.ready.then(() => !cancelled && setFontsReady(true));
@@ -219,7 +223,15 @@ export function LabExperience({
       data-enhanced={!staticMode}
       data-particle-name={!staticMode && nameReady}
       data-entered={entered}
-      style={{ '--lab-accent': lab.accent, '--lab-secondary': lab.accentSecondary } as CSSProperties}
+      data-sky={sky}
+      style={
+        {
+          '--lab-accent': lab.accent,
+          '--lab-secondary': lab.accentSecondary,
+          '--lab-sky-glow': SKIES[sky].glow,
+          '--lab-sky-height': SKIES[sky].height,
+        } as CSSProperties
+      }
     >
       <noscript>
         <style>
@@ -245,9 +257,11 @@ export function LabExperience({
             onOrb={onOrb}
             onNameReady={onNameReady}
             onPortraitReady={onPortraitReady}
+            ground={SKIES[sky].ground}
           />
         </CanvasBoundary>
       )}
+      <div className="lab-sky" aria-hidden="true" />
       <div inert={!entered}>
         <LabChrome
           initials={initials}

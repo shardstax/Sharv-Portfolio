@@ -664,3 +664,93 @@
     gap: 4px;
   }
 }
+
+.lab .lab-work-title {
+  min-width: 0;
+}
+
+.lab .lab-github-pulse {
+  display: grid;
+  gap: 4px;
+  margin-block-start: 8px;
+  color: var(--lab-muted);
+  font:
+    500 11px/1.5 var(--lab-mono),
+    monospace;
+}
+
+.lab .lab-github-pulse-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.lab .lab-github-pulse-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--lab-secondary);
+}
+
+.lab .lab-github-pulse-live,
+.lab .lab-github-pulse-latest span {
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.lab .lab-github-pulse-live::before {
+  content: '';
+  width: 5px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 7px currentColor;
+}
+
+.lab .lab-github-pulse-days {
+  display: grid;
+  grid-template-columns: repeat(30, minmax(0, 1fr));
+  align-items: center;
+  gap: 2px;
+  width: min(100%, 178px);
+}
+
+.lab .lab-github-pulse-days span {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  opacity: calc(0.2 + 0.8 * var(--strength));
+  background: color-mix(in srgb, var(--lab-accent), var(--lab-secondary) calc(var(--strength) * 100%));
+}
+
+.lab .lab-github-pulse-latest {
+  overflow-wrap: anywhere;
+}
+
+.lab .lab-github-pulse-latest a {
+  color: var(--lab-ice);
+  text-decoration: underline;
+  text-decoration-color: var(--lab-secondary);
+  text-underline-offset: 0.2em;
+}
+
+.lab .lab-github-pulse-latest time {
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lab .lab-work:not([data-calm]) .lab-github-pulse-live::before,
+  .lab .lab-work:not([data-calm]) .lab-github-pulse-days [data-active] {
+    animation: lab-github-pulse 4s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes lab-github-pulse {
+  from {
+    transform: scale(0.88);
+  }
+  to {
+    transform: scale(1.18);
+  }
+}

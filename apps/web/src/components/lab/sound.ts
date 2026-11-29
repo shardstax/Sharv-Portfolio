@@ -15,6 +15,12 @@ const subscribe = (notify: () => void) => {
 /** Seconds for music to swell in or fall away. */
 const FADE = 1.6;
 const VOLUME_RAMP = 0.035;
+/** Seconds the soundtrack takes to follow a change in the story's energy. */
+const SCORE_EASE = 0.35;
+/** The soundtrack's brightness: muffled while a chapter rests, fully open in flight. */
+const cutoff = (energy: number) => 700 + 15300 * energy * energy;
+/** Where the soundtrack's brightness sinks to when the portrait is fully scattered, in hertz. */
+const UNDERWATER = 260;
 /** The interface sounds' channel; each cue is shaped quietly within it. */
 const EFFECTS_LEVEL = 0.45;
 
@@ -33,6 +39,10 @@ class Soundscape {
   private level = 0.55;
   private on = false;
   private lastCue = new Map<SoundCue, number>();
+  private warmth?: BiquadFilterNode;
+  /** How much is happening on screen, from 0 (a chapter at rest) to 1 (flight or finale). */
+  private energy = 1;
+  private muffled = 0;
   preference?: boolean;
 
   configure(source: string | null, level: number) {
@@ -63,7 +73,10 @@ class Soundscape {
       this.effects.connect(ctx.destination);
       this.music = ctx.createGain();
       this.music.gain.value = 0;
-      this.music.connect(ctx.destination);
+      this.warmth = ctx.createBiquadFilter();
+      this.warmth.type = 'lowpass';
+      this.warmth.frequency.value = this.brightness();
+      this.music.connect(this.warmth).connect(ctx.destination);
       if (this.source) this.loadTrack(ctx, this.source);
       else this.hum(ctx);
     }
@@ -102,8 +115,44 @@ class Soundscape {
   }
 
   private musicLevel() {
-    return this.level * (this.track ? 1 : 0.02);
+    return this.level * (this.track ? 1 : 0.02) * (0.55 + 0.45 * this.energy) * (1 - 0.5 * this.muffled);
   }
+
+  /** Steers the soundtrack towards the current energy and muffling. */
+  private follow() {
+    const ctx = this.context;
+    if (!ctx || !this.on || !this.music || !this.warmth) return;
+    this.music.gain.setTargetAtTime(this.musicLevel(), ctx.currentTime, SCORE_EASE);
+    this.warmth.frequency.setTargetAtTime(this.brightness(), ctx.currentTime, SCORE_EASE);
+    this.warmth.Q.setTargetAtTime(0.7 + 5 * this.muffled, ctx.currentTime, SCORE_EASE);
+  }
+
+  /** Open with the story's energy; sinking towards an underwater murmur as the portrait scatters. */
+  private brightness() {
+    const open = cutoff(this.energy);
+    return open * Math.pow(UNDERWATER / open, this.muffled);
+  }
+
+  /**
+   * The soundtrack follows the story: it softens and closes in while a chapter rests, and swells
+   * and opens up as the particles fly to the next one and at the finale.
+   */
+  score = (energy: number) => {
+    if (Math.abs(energy - this.energy) < 0.015) return;
+    this.energy = energy;
+    this.follow();
+  };
+
+  /**
+   * While the portrait is scattered the soundtrack sinks and goes muffled, as if underwater, and
+   * clears again as the particles come home (0 is clear, 1 fully scattered).
+   */
+  muffle = (amount: number) => {
+    if (Math.abs(amount - this.muffled) < 0.02 && amount !== 0) return;
+    if (amount === this.muffled) return;
+    this.muffled = amount;
+    this.follow();
+  };
 
   setEnabled(enabled: boolean) {
     const ctx = this.context;
@@ -146,6 +195,7 @@ class Soundscape {
     this.context = undefined;
     this.effects = undefined;
     this.music = undefined;
+    this.warmth = undefined;
     this.track = undefined;
   }
 }
@@ -204,6 +254,8 @@ export function useLabSound(defaultOn: boolean, music: string | null, level: num
       /** Called from the enter button's click, so browsers allow the audio to start. */
       choose: (on: boolean) => sound.setPreference(on),
       cue: sound.cue,
+      score: sound.score,
+      muffle: sound.muffle,
     }),
     [enabled, sound],
   );

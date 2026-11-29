@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 import { connection } from 'next/server';
 import { getLabData } from '@/lib/content';
@@ -36,23 +38,9 @@ function specks() {
 const hex = (value: string | undefined, fallback: string) =>
   value && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
 
-let display: Promise<ArrayBuffer | null> | null = null;
-/**
- * The Lab's display face, fetched once per server. Only the font is requested (no text), and the
- * image falls back to the built-in face if it cannot be reached.
- */
-function displayFont() {
-  display ??= fetch('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600', {
-    signal: AbortSignal.timeout(4000),
-  })
-    .then((response) => response.text())
-    .then((css) => css.match(/src: url\((.+?\.ttf)\)/)?.[1])
-    .then((url) =>
-      url ? fetch(url, { signal: AbortSignal.timeout(4000) }).then((r) => r.arrayBuffer()) : null,
-    )
-    .catch(() => null);
-  return display;
-}
+/** The Lab's display face, shipped with the site; the built-in face stands in if it is missing. */
+const displayFont = () =>
+  readFile(join(process.cwd(), 'src/app/lab/fonts/space-grotesk-600.ttf')).catch(() => null);
 
 /** The link preview: the name glowing on the Lab's night sky, with dust gathering round it. */
 export default async function Image() {

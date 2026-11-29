@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { contentSections, sectionFrame } from '../src/components/lab/lab-store.ts';
+import { SKIES, skyPhase } from '../src/components/lab/sky.ts';
 import { measureForeground } from '../src/components/lab/scenes/portrait-depth.ts';
 
 test('Lab navigation keeps the enabled chapters in story order and closes with Principle', () => {
@@ -67,4 +68,23 @@ test('portrait depth stretches a narrow foreground range while rejecting backgro
   const flat = measureForeground(front, 20, depth);
   assert.equal(flat.hi, flat.lo);
   assert.equal(measureForeground(new Uint8ClampedArray(16), 2).foreground.length, 0);
+});
+
+test('the sky follows the visitor clock and every sky stays dark', () => {
+  assert.deepEqual([0, 4, 5, 7, 8, 16, 17, 20, 21, 23].map(skyPhase), [
+    'night',
+    'night',
+    'dawn',
+    'dawn',
+    'day',
+    'day',
+    'dusk',
+    'dusk',
+    'night',
+    'night',
+  ]);
+  for (const { ground } of Object.values(SKIES)) {
+    const light = [1, 3, 5].map((i) => parseInt(ground.slice(i, i + 2), 16));
+    assert.ok(Math.max(...light) < 20, `${ground} stays dark`);
+  }
 });

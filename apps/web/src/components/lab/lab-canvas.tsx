@@ -180,7 +180,11 @@ function Scenes({ secondary, roleCount, constellation, experience, work, ...prop
   );
 }
 
-export default function LabCanvas({ onReady, ...props }: SceneProps & { onReady: () => void }) {
+export default function LabCanvas({
+  onReady,
+  ground,
+  ...props
+}: SceneProps & { onReady: () => void; ground: string }) {
   const { store } = props;
   return (
     <div className="lab-canvas" aria-hidden="true">
@@ -191,7 +195,7 @@ export default function LabCanvas({ onReady, ...props }: SceneProps & { onReady:
         camera={{ position: [0, 0, 8], fov: 40, near: 0.1, far: 40 }}
         gl={{ alpha: false, antialias: false, powerPreference: 'high-performance' }}
       >
-        <color attach="background" args={['#05060a']} />
+        <color attach="background" args={[ground]} />
         <FrameEvents store={store} onReady={onReady} onFailure={props.onFailure} />
         <CameraRig store={store} />
         <Scenes {...props} />

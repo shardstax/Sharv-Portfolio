@@ -121,6 +121,21 @@ body:has(> .lab) {
       var(--lab-bg) 74%
     );
 }
+/* A faint light from the visitor's own time of day: low on the horizon at dawn and dusk, high above
+   at night and by day. It tints the dark without touching the accents. */
+.lab .lab-sky {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 90% 55% at 50% var(--lab-sky-height, -12%),
+    var(--lab-sky-glow, transparent),
+    transparent 70%
+  );
+  opacity: 0.16;
+  mix-blend-mode: screen;
+  transition: opacity 1.2s;
+}
 .lab .lab-canvas {
   opacity: 0;
 }

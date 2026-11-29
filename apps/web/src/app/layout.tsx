@@ -1,11 +1,21 @@
 import type { Metadata, Viewport } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import localFont from 'next/font/local';
 import { connection } from 'next/server';
 import { headers } from 'next/headers';
 import { themeScript } from '@/components/site/theme-toggle';
 
-const sans = Geist({ subsets: ['latin'], variable: '--font-sans', display: 'swap' });
-const mono = Geist_Mono({ subsets: ['latin'], variable: '--font-mono', display: 'swap' });
+const sans = localFont({
+  src: './fonts/geist-latin.woff2',
+  variable: '--font-sans',
+  weight: '100 900',
+  display: 'swap',
+});
+const mono = localFont({
+  src: './fonts/geist-mono-latin.woff2',
+  variable: '--font-mono',
+  weight: '100 900',
+  display: 'swap',
+});
 
 export const viewport: Viewport = { colorScheme: 'dark light' };
 export const metadata: Metadata = { title: 'Portfolio' };

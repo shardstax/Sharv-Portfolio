@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ApiError } from './http';
+import { isGitHubUsername } from './github-pulse-core';
 
 /*
  * Content schemas and their validation rules. Field paths look like "project.sections[0].heading",
@@ -262,6 +263,17 @@ export const siteConfigSchema = z
       (v) => (v === undefined || v === null ? true : v),
       z.boolean({ message: 'must be a boolean' }),
     ),
+    githubPulse: z
+      .object({
+        lab: z.boolean().default(true),
+        site: z.boolean().default(true),
+        username: z
+          .string()
+          .trim()
+          .refine((value) => !value || isGitHubUsername(value), 'Enter a GitHub username.')
+          .default(''),
+      })
+      .prefault({}),
     projectLineup: list(z.object({ slug: requiredText(100, { pattern: SLUG }), featured: bool }), 200),
     copy: z.preprocess(
       (v) => (v === undefined || v === null ? {} : v),

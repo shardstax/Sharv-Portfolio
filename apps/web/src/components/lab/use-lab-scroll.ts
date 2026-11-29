@@ -152,6 +152,9 @@ export function useLabScroll(
         return rect;
       });
       store.update({ stage: journeyStage(rects, h) });
+      const resting = store.stageKeys[Math.round(store.stage)];
+      const flight = Math.sin(Math.PI * (store.stage - Math.floor(store.stage)));
+      store.score?.(resting === 'portrait' ? 1 : resting === 'hero' ? 0.8 : Math.max(0.3, flight));
       if (next !== current) {
         current = next;
         setActive(next);

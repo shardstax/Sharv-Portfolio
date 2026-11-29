@@ -14,6 +14,7 @@ import {
 } from '../work';
 import { paintOrbit, WorkCard } from './work-card';
 import { WorkPanel } from './work-panel';
+import { LabGitHubPulse } from './github-pulse';
 import { labMoment } from '../lab-analytics';
 
 const pad = (value: number) => String(value).padStart(2, '0');
@@ -373,8 +374,9 @@ export function Work({
 
   if (!count)
     return (
-      <div className="lab-work lab-work-empty">
+      <div className="lab-work lab-work-empty" data-calm={reduced || undefined}>
         <h2 className="lab-section-title">{title}</h2>
+        <LabGitHubPulse />
         <p className="lab-empty">No published projects yet.</p>
       </div>
     );
@@ -382,7 +384,10 @@ export function Work({
     <div className="lab-work" ref={root} data-calm={reduced || undefined}>
       <div className="lab-work-stage">
         <header className="lab-work-head">
-          <h2 className="lab-section-title">{title}</h2>
+          <div className="lab-work-title">
+            <h2 className="lab-section-title">{title}</h2>
+            <LabGitHubPulse />
+          </div>
           <p className="lab-work-count">
             <span>{pad(front + 1)}</span> / {pad(count)}
           </p>
