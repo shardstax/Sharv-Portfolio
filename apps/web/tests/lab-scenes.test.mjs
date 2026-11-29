@@ -42,23 +42,24 @@ test('each scene places every particle, deterministically, inside the unit box',
   }
 });
 
-test('the placeholders are clearly different forms', () => {
-  // A 16 x 16 picture of where each form puts its particles.
-  const picture = (targets) => {
+test('every scene is a real form spread across its box, never a collapsed blob', () => {
+  // A 16 x 16 picture of where each scene puts its particles.
+  for (const plugin of plugins) {
+    const targets = plugin.build(COUNT, seededRandom(3), context);
     const cells = new Array(256).fill(0);
     for (let i = 0; i < targets.length; i += 4) {
       const column = Math.min(15, Math.floor((targets[i] + 0.5) * 16));
       const row = Math.min(15, Math.floor((targets[i + 1] + 0.5) * 16));
       cells[row * 16 + column]++;
     }
-    return cells.map((n) => n / (targets.length / 4));
-  };
-  const pictures = plugins.map((plugin) => picture(plugin.build(COUNT, seededRandom(3), context)));
-  for (let a = 0; a < pictures.length; a++)
-    for (let b = a + 1; b < pictures.length; b++) {
-      const difference = pictures[a].reduce((sum, n, i) => sum + Math.abs(n - pictures[b][i]), 0);
-      assert.ok(difference > 0.5, `${plugins[a].scene} and ${plugins[b].scene} look alike`);
-    }
+    const used = cells.filter(Boolean).length;
+    const busiest = Math.max(...cells) / (targets.length / 4);
+    assert.ok(used >= 24, `${plugin.scene} reaches only ${used} of 256 cells`);
+    assert.ok(
+      busiest < 0.35,
+      `${plugin.scene} piles ${Math.round(busiest * 100)}% of its particles in one cell`,
+    );
+  }
 });
 
 test('the target texture keeps one block of rows per scene, in order', () => {

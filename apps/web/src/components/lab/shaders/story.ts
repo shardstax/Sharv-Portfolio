@@ -7,11 +7,26 @@ import { identityTargets } from './journey-identity';
 export const sceneId = (scene: StoryScene) => STORY_SCENES.findIndex(({ key }) => key === scene);
 
 const plugins = Object.values(STORY_PLUGINS);
-const pluginDispatch = plugins
-  .map(({ scene }) => `  if (scene == ${sceneId(scene)}) return ${scene}Scene(d, seed);`)
-  .join('\n');
 
-export const storyVertex = /* glsl */ `
+/**
+ * The particle program for just the scenes it draws: a chapter at rest, or a chapter and the one
+ * it hands over to. Keeping each program to two scenes keeps it small enough for every graphics
+ * driver to compile quickly; one program holding the whole story overwhelms some (notably
+ * Direct3D on integrated GPUs, which then resets the context).
+ */
+export function storyVertex(scenes: readonly StoryScene[]) {
+  const used = new Set(scenes);
+  const chosen = plugins.filter(({ scene }) => used.has(scene));
+  const dispatch = chosen
+    .map(({ scene }) => `  if (scene == ${sceneId(scene)}) return ${scene}Scene(d, seed);`)
+    .join('\n');
+  const identity = [
+    used.has('name') && `  if (scene == ${sceneId('name')}) return nameTarget(seed);`,
+    used.has('face') && `  if (scene == ${sceneId('face')}) return faceTarget(seed);`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+  return /* glsl */ `
 attribute float aIndex;
 attribute vec3 portraitPosition, portraitColor, turnPosition, turnColor;
 uniform vec3 uNameLayout,uFaceLayout,uBox,uAccent,uSecondary;
@@ -32,17 +47,16 @@ float hash(float n) { return fract(sin(n) * 43758.5453); }
 vec3 flow(vec3 p) {
   return vec3(cos(p.y)-sin(p.z),cos(p.z)-sin(p.x),cos(p.x)-sin(p.y));
 }
-${identityTargets}
-${plugins.map(({ glsl }) => glsl).join('\n')}
+${identity ? identityTargets : ''}
+${chosen.map(({ glsl }) => glsl).join('\n')}
 
 Sample pluginTarget(int scene, vec4 d, vec3 seed) {
-${pluginDispatch}
+${dispatch}
   return Sample(vec3(0.),vec3(0.),0.,1.);
 }
 
 Sample target(int scene, int block, bool leaving, vec3 seed) {
-  if (scene == ${sceneId('name')}) return nameTarget(seed);
-  if (scene == ${sceneId('face')}) return faceTarget(seed);
+${identity}
   uSceneTime = leaving ? uSceneTimes.x : uSceneTimes.y;
   uThrough = leaving ? uThroughs.x : uThroughs.y;
   int i = int(aIndex+0.5);
@@ -97,6 +111,7 @@ void main() {
   vAlpha = s.alpha;
 }
 `;
+}
 
 export const storyFragment = /* glsl */ `
 varying vec3 vLight;

@@ -1,19 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import {
-  AdditiveBlending,
-  DataTexture,
-  FloatType,
-  MathUtils,
-  NearestFilter,
-  RGBAFormat,
-  type Points,
-  type ShaderMaterial,
-} from 'three';
+import { DataTexture, FloatType, MathUtils, NearestFilter, RGBAFormat, type Points } from 'three';
 import type { LabSettings } from '@/server/validation';
 import { quality } from '../quality';
 import type { LabSection, LabStore } from '../lab-store';
-import { sceneId, storyFragment, storyVertex } from '../shaders/story';
+import { sceneId } from '../shaders/story';
+import { programAt, usePrecompile, useStoryPrograms } from './story-programs';
 import { sampleName, sampleOrb, samplePortrait } from './identity-samples';
 import { vertexIndex } from './vertex-index';
 import { PortraitStill } from './portrait-still';
@@ -118,12 +110,12 @@ export function StoryParticles({
     () => storyUniforms(accent, secondary, budget.name),
     [accent, secondary, budget.name],
   );
-  const parameters = useMemo(() => ({ uniforms }), [uniforms]);
-  const material = useRef<ShaderMaterial & { uniforms: typeof uniforms }>(null);
+  const programs = useStoryPrograms(chapters, uniforms);
+  usePrecompile(programs, points, !!letters);
   useFrame(({ viewport, size, gl, clock, invalidate }, delta) => {
     if (store.booting) enteredAt.current = null;
     else enteredAt.current ??= clock.elapsedTime;
-    if (!points.current || !material.current || !letters) return;
+    if (!points.current || !letters) return;
     const index = Math.floor(store.stage),
       next = Math.ceil(store.stage);
     const fromKey = store.stageKeys[index],
@@ -132,7 +124,10 @@ export function StoryParticles({
       toScene = store.stageScenes[next] ?? fromScene;
     const from = fromKey ? store.sections[fromKey] : undefined,
       to = toKey ? store.sections[toKey] : undefined;
-    const u = material.current.uniforms;
+    // Every program shares the same uniforms, so they are written through whichever is drawing.
+    const program = programAt(programs, index);
+    if (points.current.material !== program) points.current.material = program;
+    const u = program.uniforms as typeof uniforms;
     points.current.visible = !!fromScene && !!(from?.coverage || to?.coverage);
     u.uFacePresence.value = 0;
     const motion = !store.reduced;
@@ -223,7 +218,7 @@ export function StoryParticles({
   if (!letters) return null;
   return (
     <>
-      <points ref={points} name="story-particles" frustumCulled={false}>
+      <points ref={points} name="story-particles" frustumCulled={false} material={programs[0]}>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[letters.positions, 3]} />
           <bufferAttribute
@@ -241,15 +236,6 @@ export function StoryParticles({
           />
           <bufferAttribute attach="attributes-aIndex" args={[indices, 1]} />
         </bufferGeometry>
-        <shaderMaterial
-          ref={material}
-          args={[parameters]}
-          vertexShader={storyVertex}
-          fragmentShader={storyFragment}
-          transparent
-          depthWrite={false}
-          blending={AdditiveBlending}
-        />
       </points>
       {cloud?.still && <PortraitStill still={cloud.still} shared={uniforms} />}
     </>
