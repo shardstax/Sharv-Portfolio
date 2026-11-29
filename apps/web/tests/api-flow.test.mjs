@@ -94,10 +94,28 @@ describe('API', { skip }, () => {
   test('public endpoints answer, missing content is 404', async () => {
     const anon = new Client();
     assert.deepEqual((await anon.req('GET', '/health')).json, { status: 'ok' });
-    // A fresh database seeds the profile as a draft only; it is public once published.
+    // A fresh database seeds only a blank draft profile; fill it in and publish it so it is public.
     if ((await anon.req('GET', '/public/profile')).status === 404) {
-      const { version } = (await owner.req('GET', '/admin/profile')).json;
-      assert.equal((await owner.req('POST', '/admin/profile/publish', { body: { version } })).status, 200);
+      const draft = (await owner.req('GET', '/admin/profile')).json;
+      const saved = await owner.req('PUT', '/admin/profile', {
+        body: {
+          profile: {
+            ...draft.profile,
+            name: 'Test Owner',
+            role: 'Engineer',
+            tagline: 'Builds things.',
+            intro: 'An introduction.',
+            about: 'About the owner.',
+            email: 'owner@example.com',
+          },
+          version: draft.version,
+        },
+      });
+      assert.equal(saved.status, 200, JSON.stringify(saved.json));
+      const published = await owner.req('POST', '/admin/profile/publish', {
+        body: { version: saved.json.version },
+      });
+      assert.equal(published.status, 200, JSON.stringify(published.json));
     }
     for (const path of [
       '/public/profile',
