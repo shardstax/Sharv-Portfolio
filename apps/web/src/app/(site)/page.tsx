@@ -172,6 +172,9 @@ export default async function Home() {
               <span aria-hidden="true">◆</span> Diagrams marked <strong>from repo</strong> are generated from
               each project&rsquo;s source code.
             </p>
+            <div data-reveal>
+              <GitHubPulse />
+            </div>
             <ProjectShowcase>
               {featured.map((project, i) => (
                 <ProjectCard key={project.slug} project={project} index={i} data={data} />
@@ -482,7 +485,6 @@ export default async function Home() {
                   <LabDoor />
                 </div>
               )}
-              <GitHubPulse />
             </div>
             {config.theme?.heroMotifEnabled !== false && flows.length > 0 && (
               <div className="pf-hero-visual pf-rise" style={{ '--d': 3 } as React.CSSProperties}>
