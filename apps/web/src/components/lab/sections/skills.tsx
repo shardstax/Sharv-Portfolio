@@ -108,15 +108,17 @@ export function Skills({
               ))}
             </div>
             <div
+              key={group}
               className="lab-skill-choices"
               role="group"
               aria-label={`${cluster.name} skills. Use arrow keys to browse.`}
             >
-              {cluster.stars.map((s) => (
+              {cluster.stars.map((s, order) => (
                 <button
                   key={s.index}
                   type="button"
                   data-skill={s.index}
+                  style={{ '--lab-order': order } as CSSProperties}
                   tabIndex={(selected < 0 ? cluster.stars[0].index : selected) === s.index ? 0 : -1}
                   aria-pressed={highlighted === s.index}
                   onFocus={() => choose(s.index)}
@@ -135,17 +137,19 @@ export function Skills({
             </div>
             <div className="lab-readout" aria-live="polite" aria-atomic="true">
               {active ? (
-                <>
+                <div key={active.index} className="lab-readout-body">
                   <strong>{active.name}</strong>
                   <span>{active.projects.length ? 'used in' : 'in my toolkit'}</span>
                   {!!active.projects.length && (
                     <ul>
-                      {active.projects.map((p) => (
-                        <li key={p.title}>{p.title}</li>
+                      {active.projects.map((p, order) => (
+                        <li key={p.title} style={{ '--lab-order': order } as CSSProperties}>
+                          {p.title}
+                        </li>
                       ))}
                     </ul>
                   )}
-                </>
+                </div>
               ) : (
                 <span>
                   {staticMode

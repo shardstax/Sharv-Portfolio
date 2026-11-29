@@ -148,6 +148,7 @@ export function SkillMap({
   return (
     <div
       className="lab-skill-map"
+      data-cursor-label="Rotate"
       ref={surface}
       aria-hidden="true"
       onPointerDown={(e) => {

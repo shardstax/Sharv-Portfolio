@@ -60,7 +60,11 @@ export function Portrait({
   const photo = !!portrait.frontMediaId && (staticMode ? !failed : !orb);
   return (
     <div className="lab-finale">
-      <div className="lab-stage lab-portrait-stage" data-photo={photo}>
+      <div
+        className="lab-stage lab-portrait-stage"
+        data-photo={photo}
+        data-cursor-label={staticMode || reduced ? undefined : 'Hold'}
+      >
         {staticMode && photo && (
           <div className="lab-photo">
             <Image

@@ -16,10 +16,8 @@ export function paintOrbit(cards: HTMLElement[], position: number, width: number
     const focus = Math.max(0, 1 - Math.abs(offset) / step);
     const scale = 0.74 + 0.26 * focus - distance * 0.18;
     card.style.transform = `translate(-50%, -50%) translate3d(${x * radius}px, ${z * 10}svh, ${z * depth - (1 - focus) * 90}px) rotateY(${-x * 32}deg) scale(${scale})`;
-    card.style.filter =
-      focus > 0.999
-        ? ''
-        : `brightness(${0.42 + 0.58 * focus - distance * 0.3}) saturate(${0.6 + 0.4 * focus}) blur(${(1 - focus) * 1.6 + distance * 3}px)`;
+    // Dimming is applied to the slab's parts rather than the card, which keeps its 3D intact.
+    card.style.setProperty('--dim', Math.min(1, 1 - focus + distance * 0.5).toFixed(3));
     // Only the front card and its near neighbours show; the far side of the orbit stays dark so
     // the stage never turns into a pile of overlapping cards.
     const fade = Math.min(1, Math.max(0, (distance - 0.38) / 0.24));
@@ -71,6 +69,7 @@ export function WorkCard({
       data-lab-card={index}
       data-front={front || undefined}
       data-copy={copy || undefined}
+      data-cursor-label={front ? 'Open' : 'Bring'}
       aria-roledescription="slide"
       aria-label={`${index + 1} of ${count}: ${work.title}`}
       aria-hidden={!front || undefined}
@@ -79,25 +78,38 @@ export function WorkCard({
           onOpen(event.currentTarget);
       }}
     >
-      <WorkCover work={work} />
-      <div className="lab-work-body">
-        <h3>
-          <button
-            type="button"
-            aria-haspopup="dialog"
-            tabIndex={front ? undefined : -1}
-            onClick={(event) => onOpen(event.currentTarget.closest('article') as HTMLElement)}
-          >
-            {work.title}
-          </button>
-        </h3>
-        <p className="lab-work-summary">{work.summary}</p>
-        <ul className="lab-chips" aria-label="Technologies">
-          {work.tags.map((tag) => (
-            <li key={tag}>{tag}</li>
-          ))}
-        </ul>
-        <WorkLinks work={work} focusable={front} />
+      <div className="lab-card-float">
+        <div className="lab-card-tilt">
+          <span className="lab-card-back" aria-hidden="true" />
+          <span className="lab-card-edge" data-edge="left" aria-hidden="true" />
+          <span className="lab-card-edge" data-edge="right" aria-hidden="true" />
+          <span className="lab-card-edge" data-edge="top" aria-hidden="true" />
+          <span className="lab-card-edge" data-edge="bottom" aria-hidden="true" />
+          <div className="lab-card-face">
+            <WorkCover work={work} />
+            <div className="lab-work-body">
+              <h3>
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  tabIndex={front ? undefined : -1}
+                  onClick={(event) => onOpen(event.currentTarget.closest('article') as HTMLElement)}
+                >
+                  {work.title}
+                </button>
+              </h3>
+              <p className="lab-work-summary">{work.summary}</p>
+              <ul className="lab-chips" aria-label="Technologies">
+                {work.tags.map((tag) => (
+                  <li key={tag}>{tag}</li>
+                ))}
+              </ul>
+              <WorkLinks work={work} focusable={front} />
+            </div>
+            <span className="lab-card-foil" aria-hidden="true" />
+          </div>
+        </div>
+        <span className="lab-card-shadow" aria-hidden="true" />
       </div>
     </article>
   );

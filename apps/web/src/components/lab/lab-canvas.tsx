@@ -77,27 +77,38 @@ function FrameEvents({
 }
 
 /** How far the camera swings with the pointer, in scene units, sideways and vertically. */
-const PARALLAX = { x: 0.42, y: 0.26 };
+const PARALLAX = { x: 0.7, y: 0.42 };
+/** How far the camera flies in, and how much it rolls, halfway through a hand-over. */
+const SWOOP = { dolly: 1.1, roll: 0.035 };
 
 /**
  * The camera swings gently with the pointer around the centre of the scene, so the depth already
- * in the particles, the planet and the face reads as real 3D. It settles over the chapters whose
+ * in the particles, the planet and the face reads as real 3D, and flies in a little during each
+ * hand-over so the travelling particles feel like a journey. It settles over the chapters whose
  * WebGL shapes must stay aligned with page elements (the skills globe and the work cards).
  */
-function Parallax({ store }: { store: LabStore }) {
-  const target = useRef({ x: 0, y: 0 });
+function CameraRig({ store }: { store: LabStore }) {
+  const eased = useRef({ x: 0, y: 0, swoop: 0 });
   useFrame(({ camera, invalidate }, delta) => {
     const pinned = Math.max(store.sections.skills?.coverage ?? 0, store.sections.work?.coverage ?? 0);
     const weight = store.reduced || !store.pointer.inside ? 0 : 1 - pinned;
-    target.current.x = store.pointer.x * PARALLAX.x * weight;
-    target.current.y = store.pointer.y * PARALLAX.y * weight;
+    const travel = store.reduced ? 0 : Math.sin(Math.PI * (store.stage - Math.floor(store.stage)));
     const k = 1 - Math.exp(-Math.min(delta, 0.1) * 3.2);
-    const { position } = camera;
-    const dx = target.current.x - position.x,
-      dy = target.current.y - position.y;
-    if (Math.abs(dx) + Math.abs(dy) < 0.0005) return;
-    position.x += dx * k;
-    position.y += dy * k;
+    const current = eased.current;
+    const next = {
+      x: store.pointer.x * PARALLAX.x * weight,
+      y: store.pointer.y * PARALLAX.y * weight,
+      swoop: travel,
+    };
+    const moving =
+      Math.abs(next.x - current.x) + Math.abs(next.y - current.y) + Math.abs(next.swoop - current.swoop) >
+      0.0005;
+    if (!moving) return;
+    current.x += (next.x - current.x) * k;
+    current.y += (next.y - current.y) * k;
+    current.swoop += (next.swoop - current.swoop) * Math.min(1, k * 2.5);
+    camera.position.set(current.x, current.y, 8 - SWOOP.dolly * current.swoop);
+    camera.up.set(Math.sin(SWOOP.roll * current.swoop), Math.cos(SWOOP.roll * current.swoop), 0);
     camera.lookAt(0, 0, 0);
     invalidate();
   }, -3);
@@ -180,7 +191,7 @@ export default function LabCanvas({ onReady, ...props }: SceneProps & { onReady:
       >
         <color attach="background" args={['#05060a']} />
         <FrameEvents store={store} onReady={onReady} onFailure={props.onFailure} />
-        <Parallax store={store} />
+        <CameraRig store={store} />
         <Scenes {...props} />
         <Optics store={store} />
       </Canvas>

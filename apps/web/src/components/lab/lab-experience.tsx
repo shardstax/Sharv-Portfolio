@@ -15,12 +15,14 @@ import type { LabSettings } from '@/server/validation';
 import type { ContactLinks, ExperienceEntry, SkillCategory } from '@/lib/types';
 import { buildConstellation, type LabProject } from './constellation';
 import { journeyRoles } from './journey';
+import { Cursor } from './chrome/cursor';
 import { LabChrome } from './chrome/lab-chrome';
 import { LabGate, rememberVisit, shouldAsk, type GateStep } from './chrome/lab-gate';
 import { useLabSound } from './sound';
 import { contentSections, LabStore } from './lab-store';
 import { useLabMagnets } from './motion/use-lab-magnets';
 import { useLabHolds } from './motion/use-lab-holds';
+import { useLabTilt } from './motion/use-lab-tilt';
 import { useLabReveal } from './motion/use-lab-reveal';
 import { detectTier, type Tier } from './quality';
 import { Hero } from './sections/hero';
@@ -115,6 +117,7 @@ export function LabExperience({
   useLabReveal(root, motion);
   useLabHolds(root, sections);
   useLabMagnets(root, motion && mouse);
+  useLabTilt(root, motion && mouse);
   useLabPointer(store, !!tier && !reduced);
   const enter = useCallback(
     (withSound: boolean | null) => {
@@ -284,6 +287,7 @@ export function LabExperience({
         </main>
       </div>
       {gate && <LabGate initials={initials} steps={steps} ready={gateReady} ask={ask} onEnter={enter} />}
+      {mouse && !reduced && <Cursor />}
     </div>
   );
 }

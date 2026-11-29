@@ -45,6 +45,10 @@
   }
   .lab [data-lab-reveal='animated'][data-reveal='line'] {
     clip-path: inset(-0.16em -0.18em);
+    perspective: 900px;
+  }
+  .lab .lab-reveal-line {
+    transform-origin: 50% 100%;
   }
   .lab [data-lab-reveal='animated'] > .lab-reveal-line {
     animation: lab-line-reveal var(--lab-line-duration, 760ms) var(--lab-ease-out)
@@ -63,6 +67,7 @@
     from {
       opacity: 0;
       translate: 0 18px;
+      rotate: x 14deg;
       filter: blur(3px);
     }
     to {
@@ -75,6 +80,7 @@
     from {
       opacity: 0;
       translate: 0 105%;
+      rotate: x -70deg;
     }
     25% {
       opacity: 1;
@@ -97,5 +103,44 @@
   }
   .lab [aria-pressed='true'] .lab-spectrum i {
     animation: none;
+  }
+}
+
+/* Panels lean towards the pointer, catching a soft glare; they stay still while being typed in. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .lab .lab-panel {
+    position: relative;
+    transform: perspective(1100px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    transition:
+      transform 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.4s,
+      box-shadow 0.6s;
+  }
+  .lab .lab-panel:not([data-tilt]) {
+    --tilt-x: 0deg;
+    --tilt-y: 0deg;
+  }
+  .lab .lab-panel:focus-within {
+    --tilt-x: 0deg;
+    --tilt-y: 0deg;
+  }
+  .lab .lab-panel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(circle at var(--glare-x, 50%) var(--glare-y, 0%), #e8ecff14, transparent 55%);
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+  .lab .lab-panel[data-tilt] {
+    border-color: color-mix(in srgb, var(--lab-secondary) 32%, rgba(232, 236, 255, 0.14));
+    box-shadow:
+      inset 0 1px 0 rgba(232, 236, 255, 0.08),
+      0 30px 60px -30px color-mix(in srgb, var(--lab-accent) 45%, transparent);
+  }
+  .lab .lab-panel[data-tilt]::after {
+    opacity: 1;
   }
 }

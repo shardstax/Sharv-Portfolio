@@ -4,24 +4,65 @@ import { clamp, journeyStage, roleOrbit, type LabSection, type LabStore, type Se
 
 /** How far, in viewports, the scroll target may run ahead of the page. */
 const MAX_LEAD = 0.42;
+/** Wheel events closer together than this belong to one gesture (including trackpad momentum). */
+const GESTURE_GAP = 170;
 
 /**
- * Smooth scrolling with a speed limit: however hard the wheel is flicked, the target never runs
- * more than a fraction of a screen ahead, so every chapter glides past at a readable pace.
+ * Where chapters come to rest: each section's arrival, and for content taller than the screen,
+ * the point where it has scrolled to its end and starts to hold.
+ */
+function chapterStops() {
+  return Array.from(document.querySelectorAll<HTMLElement>('.lab-section')).flatMap((section) => {
+    const top = section.getBoundingClientRect().top + scrollY;
+    const overflow = (section.querySelector<HTMLElement>('.lab-hold')?.offsetHeight ?? 0) - innerHeight;
+    return overflow > 1 ? [top, top + overflow] : [top];
+  });
+}
+
+/** Stops a wheel event without moving the page. */
+function swallow(event: Event) {
+  if (event.cancelable) event.preventDefault();
+  return false;
+}
+
+/**
+ * Smooth scrolling with a speed limit and a detent at every chapter. However hard the wheel is
+ * flicked, the page glides at a readable pace and one gesture never carries it past the next
+ * chapter's resting point; the next gesture moves on. Hand-overs therefore always play in full.
  */
 function calmScroll() {
+  let lastWheel = 0;
   const lenis: Lenis = new Lenis({
     autoRaf: true,
     lerp: 0.07,
     wheelMultiplier: 0.8,
     virtualScroll: (data) => {
-      if (!data.event.type.includes('wheel')) return true;
+      if (!data.event.type.includes('wheel') || !data.deltaY) return true;
+      const now = performance.now();
+      const fresh = now - lastWheel > GESTURE_GAP;
+      lastWheel = now;
+      const down = data.deltaY > 0;
+      const position = lenis.animatedScroll;
+      const stops = chapterStops();
+      const resting = stops.some((stop) => Math.abs(stop - position) < 2);
+      // Momentum left over from the gesture that arrived here is absorbed.
+      if (resting && !fresh) return swallow(data.event);
       const room = MAX_LEAD * innerHeight;
-      const lead = lenis.targetScroll - lenis.animatedScroll;
-      data.deltaY =
-        data.deltaY > 0
-          ? Math.min(data.deltaY, Math.max(0, room - lead))
-          : Math.max(data.deltaY, Math.min(0, -room - lead));
+      const lead = lenis.targetScroll - position;
+      let delta = down
+        ? Math.min(data.deltaY, Math.max(0, room - lead))
+        : Math.max(data.deltaY, Math.min(0, -room - lead));
+      const next = down
+        ? stops.find((stop) => stop > position + 2)
+        : stops.findLast((stop) => stop < position - 2);
+      if (
+        next !== undefined &&
+        (down ? lenis.targetScroll + delta > next : lenis.targetScroll + delta < next)
+      )
+        delta = next - lenis.targetScroll;
+      // A zero delta would make Lenis step aside and let the browser scroll natively.
+      if (Math.abs(delta) < 0.5) return swallow(data.event);
+      data.deltaY = delta;
       return true;
     },
   });

@@ -1,12 +1,24 @@
 'use client';
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import type { LabStore } from '../lab-store';
-import { glide, nearestTurn, orbitAngle, orbitSize, releasePosition, wrap, type LabWork } from '../work';
+import {
+  glide,
+  nearestTurn,
+  orbitAngle,
+  orbitSize,
+  releasePosition,
+  seeded,
+  wrap,
+  type LabWork,
+} from '../work';
 import { paintOrbit, WorkCard } from './work-card';
 import { WorkPanel } from './work-panel';
 
 const pad = (value: number) => String(value).padStart(2, '0');
+/** A soft light behind the carousel, tinted for the project in front. */
+const glow = (work: LabWork) =>
+  ({ '--glow-mix': `${Math.round(seeded(work.slug)() * 100)}%` }) as CSSProperties;
 const phoneQuery = '(max-width: 720px)';
 const isPhone = () => matchMedia(phoneQuery).matches;
 const serverPhone = () => false;
@@ -204,9 +216,12 @@ function bindCarousel(
         if (!bounds) return;
         const x = Math.max(-0.5, Math.min(0.5, (e.clientX - bounds.left) / bounds.width - 0.5));
         const y = Math.max(-0.5, Math.min(0.5, (e.clientY - bounds.top) / bounds.height - 0.5));
-        ring.style.setProperty('--tilt-y', `${x * 5}deg`);
-        ring.style.setProperty('--tilt-x', `${-y * 4}deg`);
+        ring.style.setProperty('--tilt-y', `${x * 18}deg`);
+        ring.style.setProperty('--tilt-x', `${-y * 13}deg`);
         ring.style.setProperty('--sheen-x', `${50 + x * 100}%`);
+        ring.style.setProperty('--sheen-y', `${50 + y * 100}%`);
+        ring.style.setProperty('--px', x.toFixed(3));
+        ring.style.setProperty('--py', y.toFixed(3));
       }
     },
     options,
@@ -259,7 +274,7 @@ function bindCarousel(
       hovered = false;
       ring.style.removeProperty('--tilt-x');
       ring.style.removeProperty('--tilt-y');
-      ring.style.removeProperty('--sheen-x');
+      for (const property of ['--sheen-x', '--sheen-y', '--px', '--py']) ring.style.removeProperty(property);
       sync();
     },
     options,
@@ -298,7 +313,9 @@ function bindCarousel(
       delete ring.dataset.turning;
       cards.forEach((card) => {
         card.style.removeProperty('transform');
-        card.style.removeProperty('filter');
+        card.style.removeProperty('--dim');
+        card.style.removeProperty('opacity');
+        card.style.removeProperty('visibility');
         card.style.removeProperty('z-index');
       });
     },
@@ -375,6 +392,7 @@ export function Work({
           aria-roledescription="carousel"
           aria-label={title}
           data-autoplay="off"
+          data-cursor-label="Drag"
           tabIndex={0}
           data-lenis-prevent-horizontal=""
           onKeyDown={(e) => {
@@ -384,6 +402,7 @@ export function Work({
             controls.current?.step(e.key === 'ArrowRight' ? 1 : -1);
           }}
         >
+          <div className="lab-work-glow" aria-hidden="true" style={glow(works[front])} />
           <div className="lab-ring-track">
             {Array.from({ length: slots }, (_, slot) => {
               const index = wrap(slot - lead, count);
