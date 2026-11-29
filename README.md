@@ -42,3 +42,13 @@ CI (`.github/workflows/checks.yml`) runs the checks and all tests against a thro
 ## Production
 
 `COMPOSE_FILE=compose.prod.yml docker compose up -d --build` runs PostgreSQL, the web app (heap capped by `WEB_HEAP_MB`) and Caddy for HTTPS on `SITE_ADDRESS`. Back up with `scripts/backup.sh` (database and uploaded files) and restore with `scripts/restore.sh`. Run the backup on a schedule and copy it off the server.
+
+### Deploying an update
+
+On the server, the repository is a git checkout of `main` (pulled with a read-only deploy key). Merge to `main`, then run on the server:
+
+```sh
+cd /opt/portfolio && bash scripts/deploy.sh
+```
+
+It backs up the database and uploads, pulls `main`, rebuilds, and waits for the health check. If the new version is not healthy it rolls back to the previous one; if the build fails the running site is left as it was. Server-only settings go in `.env` and an optional `compose.server.yml` overlay, neither of which is tracked.
