@@ -1,6 +1,8 @@
+import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { GateInstrument } from './gate-instrument';
 import type { LabSettings } from '@/server/validation';
+import { labMoment } from '../lab-analytics';
+import { GateInstrument } from './gate-instrument';
 
 const flag = 'lab-boot-seen';
 
@@ -93,17 +95,35 @@ export function LabGate({
           </span>
         </p>
         {ready && ask && (
-          <div className="lab-gate-choices">
-            <button
-              ref={primary}
-              type="button"
-              className="lab-button lab-button-primary"
-              onClick={() => enter(true)}
-            >
-              Enter with sound
-            </button>
-            <button type="button" className="lab-button" onClick={() => enter(false)}>
-              Enter quietly
+          <div className="lab-gate-choices" role="group" aria-labelledby="lab-gate-question">
+            <p className="lab-gate-question" id="lab-gate-question">
+              How would you like to meet me?
+            </p>
+            <div className="lab-gate-options">
+              <button
+                ref={primary}
+                type="button"
+                className="lab-gate-option lab-gate-option-primary"
+                aria-label="The story"
+                aria-describedby="lab-gate-story-note"
+                onClick={() => enter(true)}
+              >
+                <strong>The story</strong>
+                <span id="lab-gate-story-note">In 3D, best with sound</span>
+              </button>
+              <Link
+                href="/"
+                className="lab-gate-option"
+                aria-label="The site"
+                aria-describedby="lab-gate-site-note"
+                onClick={() => labMoment('enter', 'site')}
+              >
+                <strong>The site</strong>
+                <span id="lab-gate-site-note">The full portfolio, no sound</span>
+              </Link>
+            </div>
+            <button type="button" className="lab-text-button lab-gate-quiet" onClick={() => enter(false)}>
+              Enter the story without sound
             </button>
           </div>
         )}

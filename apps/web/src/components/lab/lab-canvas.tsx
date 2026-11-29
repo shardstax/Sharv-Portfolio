@@ -7,12 +7,8 @@ import { BlendFunction, type ChromaticAberrationEffect } from 'postprocessing';
 import { HalfFloatType, UnsignedByteType, WebGLRenderTarget, type Object3D, type WebGLRenderer } from 'three';
 import { type LabStore } from './lab-store';
 import { quality } from './quality';
-import { JourneyParticles, type JourneyProps } from './scenes/journey-particles';
+import { StoryParticles, type StoryParticlesProps } from './scenes/story-particles';
 import { LightRibbons } from './scenes/light-ribbons';
-import type { Constellation } from './constellation';
-import { ExperiencePlanet } from './scenes/experience-planet';
-import { usePlanetOrbit } from './scenes/use-planet-orbit';
-import { SkillConstellation } from './scenes/skill-constellation';
 
 /** The colour format the effect composer renders the scene into. */
 const sceneBufferType = (gl: WebGLRenderer) =>
@@ -49,7 +45,7 @@ function FrameEvents({
     // fold. ANGLE on Direct3D builds a program's pixel shader for each target format at its first
     // draw, which otherwise freezes the page for seconds the first time a section comes into
     // view. The target matches the format the effect composer renders the scene into.
-    if (!warmed.current && gl.info.render.frame > 0 && scene.getObjectByName('journey-particles')) {
+    if (!warmed.current && gl.info.render.frame > 0 && scene.getObjectByName('story-particles')) {
       warmed.current = true;
       const hidden: Object3D[] = [];
       scene.traverse((object) => {
@@ -83,17 +79,15 @@ const SWOOP = { dolly: 1.1, roll: 0.035 };
 
 /**
  * The camera swings gently with the pointer around the centre of the scene, so the depth already
- * in the particles, the planet and the face reads as real 3D, and flies in a little during each
- * hand-over so the travelling particles feel like a journey. It settles over the chapters whose
- * WebGL shapes must stay aligned with page elements (the skills globe and the work cards).
+ * in the particles reads as real 3D, and flies in a little during each hand-over so the travelling
+ * particles feel like a journey.
  */
 function CameraRig({ store }: { store: LabStore }) {
   const eased = useRef({ x: 0, y: 0, swoop: 0 });
   useFrame(({ camera, invalidate }, delta) => {
-    const pinned = Math.max(store.sections.skills?.coverage ?? 0, store.sections.work?.coverage ?? 0);
     // The pointer steers on desktop, the phone's tilt on touch screens.
     const source = store.pointer.inside ? store.pointer : store.tilt.active ? store.tilt : null;
-    const weight = store.reduced || !source ? 0 : 1 - pinned;
+    const weight = store.reduced || !source ? 0 : 1;
     const travel = store.reduced ? 0 : Math.sin(Math.PI * (store.stage - Math.floor(store.stage)));
     const k = 1 - Math.exp(-Math.min(delta, 0.1) * 3.2);
     const current = eased.current;
@@ -144,47 +138,14 @@ function Optics({ store }: { store: LabStore }) {
   );
 }
 
-type SceneProps = JourneyProps & {
-  secondary: string;
-  roleCount: number;
-  constellation?: Constellation;
-  experience: boolean;
-  work: boolean;
+export type { SceneContext } from './scenes/story/plugin';
+
+export type LabCanvasProps = StoryParticlesProps & {
+  ground: string;
+  onReady: () => void;
 };
 
-function Scenes({ secondary, roleCount, constellation, experience, work, ...props }: SceneProps) {
-  const { store } = props;
-  const orbit = usePlanetOrbit(store, roleCount, experience);
-  return (
-    <>
-      <LightRibbons store={store} primary={props.accent} secondary={secondary} />
-      <JourneyParticles {...props} secondary={secondary} orbit={orbit} work={work} />
-      {experience && (
-        <ExperiencePlanet
-          store={store}
-          orbit={orbit}
-          roleCount={roleCount}
-          primary={props.accent}
-          secondary={secondary}
-        />
-      )}
-      {!!constellation?.stars.length && (
-        <SkillConstellation
-          store={store}
-          model={constellation}
-          primary={props.accent}
-          secondary={secondary}
-        />
-      )}
-    </>
-  );
-}
-
-export default function LabCanvas({
-  onReady,
-  ground,
-  ...props
-}: SceneProps & { onReady: () => void; ground: string }) {
+export default function LabCanvas({ onReady, ground, ...props }: LabCanvasProps) {
   const { store } = props;
   return (
     <div className="lab-canvas" aria-hidden="true">
@@ -198,7 +159,8 @@ export default function LabCanvas({
         <color attach="background" args={[ground]} />
         <FrameEvents store={store} onReady={onReady} onFailure={props.onFailure} />
         <CameraRig store={store} />
-        <Scenes {...props} />
+        <LightRibbons store={store} primary={props.accent} secondary={props.secondary} />
+        <StoryParticles {...props} />
         <Optics store={store} />
       </Canvas>
     </div>

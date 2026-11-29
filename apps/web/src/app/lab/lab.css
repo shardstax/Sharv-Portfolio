@@ -94,7 +94,6 @@ body:has(> .lab) {
   opacity: 0.6;
   cursor: progress;
 }
-
 .lab :focus-visible {
   outline: 2px solid var(--lab-secondary);
   outline-offset: 4px;
@@ -392,15 +391,6 @@ body:has(> .lab) {
   height: 1px;
   background: linear-gradient(90deg, var(--lab-accent), var(--lab-secondary));
 }
-.lab .lab-tagline {
-  margin-top: 16px;
-  max-width: 27ch;
-  font-size: clamp(24px, 2.65vw, 46px);
-  font-weight: 400;
-  letter-spacing: -0.045em;
-  line-height: 1.13;
-  text-wrap: balance;
-}
 .lab .lab-scroll {
   position: absolute;
   bottom: clamp(18px, 2.6vh, 30px);
@@ -445,25 +435,6 @@ body:has(> .lab) {
   grid-column: 2;
   min-width: 0;
 }
-.lab .lab-principle {
-  font-size: clamp(32px, 3.35vw, 65px);
-  font-weight: 500;
-  line-height: 1.08;
-  letter-spacing: -0.045em;
-  margin: 24px 0 18px;
-}
-.lab .lab-principle-line {
-  color: var(--lab-ice);
-  display: block;
-  min-height: 1em;
-  overflow-wrap: anywhere;
-}
-.lab .lab-principle em {
-  font-style: normal;
-  color: transparent;
-  background: linear-gradient(105deg, color-mix(in srgb, var(--lab-accent) 65%, white), var(--lab-secondary));
-  background-clip: text;
-}
 .lab .lab-drives {
   color: var(--lab-muted);
   max-width: 52ch;
@@ -475,9 +446,6 @@ body:has(> .lab) {
   display: flex;
   justify-content: center;
   text-align: center;
-}
-.lab[data-enhanced='false'] [data-photo='false'] .lab-label {
-  justify-content: center;
 }
 .lab[data-enhanced='false'] [data-photo='false'] .lab-drives {
   margin-inline: auto;
@@ -502,7 +470,7 @@ body:has(> .lab) {
   color: var(--lab-ice);
   border-color: var(--lab-secondary);
 }
-/* The footer closes the finale inside the same screen, so the page ends at rest on the principle. */
+/* The footer closes the finale inside the same screen, so the page ends at rest on the face. */
 .lab .lab-footer {
   grid-column: 1 / -1;
   position: absolute;
@@ -531,7 +499,7 @@ body:has(> .lab) {
 .lab .lab-back:hover {
   color: var(--lab-ice);
 }
-.lab :is(.lab-footer-meta, .lab-role-meta) {
+.lab .lab-footer-meta {
   font:
     500 11px/1.5 var(--lab-mono),
     monospace;
@@ -545,39 +513,6 @@ body:has(> .lab) {
   letter-spacing: -0.045em;
   overflow-wrap: anywhere;
 }
-.lab .lab-journey {
-  padding: 30svh var(--lab-content);
-  display: grid;
-  grid-template-columns: minmax(0, 0.83fr) minmax(0, 1fr);
-  gap: 7%;
-}
-.lab .lab-journey > h2 {
-  position: sticky;
-  top: 29svh;
-  align-self: start;
-}
-.lab[data-enhanced='true'] .lab-journey {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 48%);
-  gap: 0;
-  padding-block: clamp(100px, 15svh, 160px) 14svh;
-}
-.lab[data-enhanced='true'] .lab-journey > * {
-  grid-column: 2;
-}
-.lab[data-enhanced='true'] .lab-journey > h2 {
-  position: static;
-  margin-bottom: clamp(24px, 4svh, 48px);
-}
-.lab[data-enhanced='true'] .lab-role-stop:first-child {
-  min-height: auto;
-  padding-top: 0;
-}
-.lab .lab-role-stop {
-  min-height: 100svh;
-  padding-block: 12svh;
-  display: grid;
-  align-items: center;
-}
 .lab .lab-panel {
   min-width: 0;
   padding: clamp(22px, 2.9vw, 52px);
@@ -588,434 +523,6 @@ body:has(> .lab) {
     rgba(9, 11, 18, 0.84);
   box-shadow: inset 0 1px 0 rgba(232, 236, 255, 0.06);
   overflow-wrap: anywhere;
-}
-.lab .lab-role-meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px 18px;
-  color: var(--lab-muted);
-}
-.lab .lab-role-meta > span {
-  flex: none;
-  font-variant-numeric: tabular-nums;
-}
-.lab .lab-role-card h3 {
-  margin: 18px 0 5px;
-  font-size: clamp(38px, 4.4vw, 76px);
-  font-weight: 600;
-  line-height: 0.99;
-  letter-spacing: -0.055em;
-}
-.lab .lab-role-title {
-  font-size: clamp(19px, 1.65vw, 28px);
-}
-.lab .lab-role-body,
-.lab .lab-empty {
-  color: #b3b9cb;
-  line-height: 1.55;
-}
-.lab .lab-role-body {
-  margin: 23px 0 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--lab-line);
-  font-size: clamp(14px, 1.04vw, 17px);
-}
-.lab .lab-role-body ul {
-  list-style: disc;
-  padding-inline-start: 1.25em;
-  margin: 12px 0;
-}
-.lab .lab-role-body li + li,
-.lab .lab-role-body details p {
-  margin-top: 0.55em;
-}
-.lab .lab-role-body li::marker,
-.lab .lab-role-body summary {
-  color: color-mix(in srgb, var(--lab-secondary) 48%, var(--lab-ice));
-}
-.lab .lab-role-body summary {
-  cursor: pointer;
-  display: list-item;
-}
-.lab .lab-role-body a {
-  text-decoration: underline;
-  text-underline-offset: 0.16em;
-}
-.lab .lab-role-body ol {
-  list-style: decimal;
-  padding-inline-start: 1.25em;
-}
-.lab .lab-service {
-  display: block;
-  width: 100%;
-  max-height: 106px;
-  fill: var(--lab-secondary);
-  border-top: 1px solid var(--lab-line);
-  padding-top: 12px;
-}
-.lab .lab-service path {
-  stroke: color-mix(in srgb, var(--lab-secondary) 30%, transparent);
-  fill: none;
-}
-.lab .lab-service text {
-  fill: #b8bed4;
-  font:
-    10px var(--lab-mono),
-    monospace;
-}
-.lab .lab-service-halo {
-  fill: color-mix(in srgb, var(--lab-accent) 38%, transparent);
-}
-.lab .lab-packet {
-  fill: var(--lab-ice);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .lab[data-enhanced='true'] .lab-role-card[data-revealed] {
-    animation: lab-role-rise 650ms cubic-bezier(0.2, 0.7, 0.22, 1) both;
-  }
-  @keyframes lab-role-rise {
-    from {
-      opacity: 0;
-      translate: 0 16px;
-    }
-  }
-}
-.lab .lab-skills-stage {
-  min-height: 100svh;
-  padding: clamp(86px, 13svh, 145px) var(--lab-content) clamp(80px, 10svh, 112px);
-  display: grid;
-  align-content: center;
-}
-.lab .lab-atlas {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: clamp(18px, 3.5vw, 72px);
-  align-items: center;
-}
-.lab .lab-skill-map {
-  position: relative;
-  height: clamp(300px, 62svh, 660px);
-  touch-action: pan-y;
-  user-select: none;
-  overflow: hidden;
-}
-.lab .lab-skill-map span {
-  position: absolute;
-  left: 0;
-  top: 0;
-  pointer-events: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font:
-    500 clamp(9px, 0.78vw, 12px)/1.4 var(--lab-mono),
-    monospace;
-  max-width: 44%;
-}
-.lab .lab-skill-map [data-map-label] {
-  visibility: hidden;
-}
-.lab .lab-cluster-label {
-  color: var(--lab-ice);
-  border-bottom: 1px solid #cdd5f042;
-  padding: 2px 5px;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  background: #080910c4;
-}
-.lab .lab-star-label {
-  color: #a4abbca3;
-}
-.lab .lab-star-label.is-selected {
-  color: var(--lab-ice);
-  background: var(--lab-bg);
-}
-.lab .lab-project-arcs {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-.lab .lab-project-arcs path {
-  stroke: color-mix(in srgb, var(--lab-secondary) 67%, transparent);
-  stroke-dasharray: 1;
-  stroke-width: 1;
-  fill: none;
-}
-.lab .lab-skill-map .lab-project-marker {
-  max-width: 25%;
-  padding: 2px 6px;
-  border: 1px solid color-mix(in srgb, var(--lab-secondary) 35%, transparent);
-  border-radius: 3px;
-  background: #0a0e16;
-  box-shadow: 0 0 10px color-mix(in srgb, var(--lab-secondary) 14%, transparent);
-  color: var(--lab-ice);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .lab .lab-project-arcs path {
-    animation: lab-trace 540ms ease-out both;
-  }
-  @keyframes lab-trace {
-    from {
-      stroke-dashoffset: 1;
-    }
-  }
-}
-.lab .lab-legend {
-  border-left: 1px solid var(--lab-line);
-  padding-left: clamp(18px, 2.8vw, 48px);
-  min-width: 0;
-}
-/* Categories: numbered rows, each with its share of all skills drawn as a hairline bar. */
-.lab .lab-categories {
-  display: grid;
-  margin-top: 14px;
-  border-top: 1px solid var(--lab-line);
-}
-.lab .lab-categories button {
-  --lab-dot: color-mix(in srgb, var(--lab-accent), var(--lab-secondary) var(--lab-tint));
-  position: relative;
-  display: grid;
-  grid-template-columns: 2.4em 1fr auto;
-  align-items: baseline;
-  gap: 12px;
-  padding: 11px 0 12px;
-  border-bottom: 1px solid var(--lab-line);
-  color: #8f97ab;
-  text-align: start;
-  font-size: 15px;
-  transition: color 0.3s;
-}
-.lab .lab-categories button::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: -1px;
-  width: var(--lab-share);
-  height: 1px;
-  background: var(--lab-dot);
-  opacity: 0.35;
-  transform-origin: left;
-  transition:
-    opacity 0.3s,
-    width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.lab .lab-categories button:hover,
-.lab .lab-categories button[aria-pressed='true'] {
-  color: var(--lab-ice);
-}
-.lab .lab-categories button[aria-pressed='true']::after {
-  opacity: 1;
-  box-shadow: 0 0 10px var(--lab-dot);
-}
-.lab .lab-category-index,
-.lab .lab-category-count {
-  font:
-    500 11px/1 var(--lab-mono),
-    monospace;
-  letter-spacing: 0.12em;
-  color: #6f7689;
-}
-.lab [aria-pressed='true'] > .lab-category-index {
-  color: var(--lab-dot);
-}
-.lab .lab-category-name {
-  overflow-wrap: anywhere;
-}
-/* Skills of the chosen category: small tiles that say how often each one shipped. */
-.lab .lab-skill-choices {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
-  gap: 6px;
-  margin-top: 18px;
-}
-.lab .lab-skill-choices button {
-  display: grid;
-  gap: 3px;
-  padding: 10px 12px;
-  border: 1px solid #e8ecff14;
-  border-radius: 6px;
-  background: #e8ecff05;
-  color: #b9c0d1;
-  text-align: start;
-  font:
-    500 14px/1.3 var(--lab-display),
-    sans-serif;
-  overflow-wrap: anywhere;
-  transition:
-    border-color 0.25s,
-    background 0.25s,
-    color 0.25s,
-    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.lab .lab-skill-choices small {
-  font:
-    500 10px/1.2 var(--lab-mono),
-    monospace;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #6f7689;
-}
-.lab .lab-skill-choices button:hover,
-.lab .lab-skill-choices button[aria-pressed='true'] {
-  color: var(--lab-ice);
-  border-color: color-mix(in srgb, var(--lab-secondary) 55%, transparent);
-  background: color-mix(in srgb, var(--lab-secondary) 9%, transparent);
-  transform: translateY(-2px);
-}
-.lab .lab-skill-choices button[aria-pressed='true'] small {
-  color: var(--lab-secondary);
-}
-/* What the chosen skill was used for. */
-.lab .lab-readout {
-  display: grid;
-  gap: 8px;
-  align-content: start;
-  margin-top: 18px;
-  min-height: 7.5em;
-  color: #a2a9bb;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-.lab .lab-readout strong {
-  color: var(--lab-ice);
-  font-size: clamp(20px, 1.7vw, 28px);
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-}
-.lab .lab-readout-body {
-  display: grid;
-  gap: 8px;
-}
-.lab .lab-readout :is(.lab-readout-body > span, > span) {
-  font:
-    500 11px/1.5 var(--lab-mono),
-    monospace;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-.lab .lab-readout ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.lab .lab-readout li {
-  padding: 4px 9px;
-  border-radius: 99px;
-  border: 1px solid color-mix(in srgb, var(--lab-accent) 45%, transparent);
-  color: var(--lab-ice);
-  font-size: 13px;
-}
-.lab .lab-skill-catalog {
-  padding: 20px 0;
-  list-style: none;
-}
-.lab .lab-skill-catalog > li {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--lab-line);
-}
-.lab .lab-skill-catalog ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  padding: 6px 0;
-  color: var(--lab-muted);
-  list-style: none;
-}
-/* Skills in motion: rows light up from the left, tiles lift towards the visitor in 3D and
-   cascade in when the category changes, and the readout rises in with each new skill. */
-.lab .lab-categories button::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--lab-dot) 16%, transparent), transparent 70%);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.lab .lab-categories button {
-  isolation: isolate;
-}
-.lab .lab-category-name {
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.lab .lab-category-index {
-  transition: color 0.3s;
-}
-.lab .lab-categories button:is(:hover, :focus-visible)::before,
-.lab .lab-categories button[aria-pressed='true']::before {
-  transform: scaleX(1);
-}
-.lab .lab-categories button:is(:hover, :focus-visible) .lab-category-name {
-  transform: translateX(8px);
-}
-.lab .lab-categories button:is(:hover, :focus-visible) .lab-category-index {
-  color: var(--lab-dot);
-}
-.lab .lab-categories button:is(:hover, :focus-visible)::after {
-  opacity: 0.8;
-  width: 100%;
-}
-.lab .lab-skill-choices {
-  perspective: 700px;
-}
-.lab .lab-skill-choices button {
-  position: relative;
-  overflow: hidden;
-  transform-style: preserve-3d;
-}
-.lab .lab-skill-choices button::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(105deg, transparent 30%, #e8ecff1f 50%, transparent 70%);
-  transform: translateX(-110%);
-  pointer-events: none;
-}
-.lab .lab-skill-choices button:is(:hover, :focus-visible)::before {
-  transform: translateX(110%);
-  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.lab .lab-skill-choices button:is(:hover, :focus-visible, [aria-pressed='true']) {
-  transform: translateY(-3px) rotateX(10deg) translateZ(14px);
-  box-shadow:
-    0 14px 28px -16px color-mix(in srgb, var(--lab-secondary) 70%, transparent),
-    inset 0 1px 0 #e8ecff1c;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .lab .lab-skill-choices button {
-    animation: lab-tile-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-    animation-delay: calc(var(--lab-order, 0) * 45ms);
-  }
-  .lab .lab-readout-body > * {
-    animation: lab-rise-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  }
-  .lab .lab-readout-body > :nth-child(2) {
-    animation-delay: 60ms;
-  }
-  .lab .lab-readout-body li {
-    animation: lab-rise-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-    animation-delay: calc(120ms + var(--lab-order, 0) * 50ms);
-  }
-  @keyframes lab-tile-in {
-    from {
-      opacity: 0;
-      transform: translateY(14px) rotateX(-40deg);
-    }
-  }
-  @keyframes lab-rise-in {
-    from {
-      opacity: 0;
-      transform: translateY(10px);
-    }
-  }
 }
 .lab .lab-cursor-layer {
   position: fixed;
@@ -1159,60 +666,12 @@ body:has(> .lab) {
     padding-top: 92px;
     align-items: center;
   }
-  .lab .lab-principle {
-    font-size: clamp(29px, 6.5vw, 45px);
-    margin: 16px 0;
-  }
-  .lab .lab-tagline {
-    font-size: clamp(24px, 6vw, 36px);
-  }
   .lab .lab-index {
     max-width: none;
     font-size: 9px;
   }
   .lab .lab-scatter {
     font-size: 9px;
-  }
-  .lab .lab-journey {
-    display: block;
-    padding-block: 20svh 26svh;
-  }
-  .lab[data-enhanced='true'] .lab-journey {
-    padding-top: 40svh;
-  }
-  .lab .lab-journey > h2 {
-    position: static;
-  }
-  .lab .lab-role-track {
-    margin-left: 6vw;
-  }
-  .lab[data-enhanced='true'] .lab-role-track {
-    margin-left: 0;
-  }
-  .lab .lab-role-stop {
-    padding-block: 10svh;
-  }
-  .lab .lab-skills-stage {
-    align-content: start;
-  }
-  .lab .lab-atlas {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-  }
-  .lab .lab-skill-map {
-    height: clamp(230px, 41svh, 440px);
-  }
-  .lab .lab-legend {
-    padding: 16px 0 0;
-    border: 0;
-    border-top: 1px solid var(--lab-line);
-  }
-  .lab .lab-categories,
-  .lab .lab-skill-choices {
-    margin-top: 8px;
-  }
-  .lab .lab-readout {
-    margin-top: 12px;
   }
 }
 @media (max-width: 640px) {
@@ -1235,9 +694,6 @@ body:has(> .lab) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lab #lab-hero {
-    min-height: 100svh;
-  }
   .lab .lab-stage {
     position: relative;
   }

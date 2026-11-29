@@ -1,0 +1,427 @@
+/* The story: one chapter per screen, drawn like an engineering sheet. */
+
+/* A fine grid behind the particles, a stronger line every fifth cell. It drifts a little with the
+   page so the sheet feels like a surface, and tints towards the visitor's sky. */
+.lab .lab-blueprint {
+  --lab-grid-ink: color-mix(in srgb, var(--lab-accent) 70%, var(--lab-sky-glow, var(--lab-accent)));
+  --lab-grid-minor: color-mix(in srgb, var(--lab-grid-ink) 5%, transparent);
+  --lab-grid-major: color-mix(in srgb, var(--lab-grid-ink) 11%, transparent);
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, var(--lab-grid-major) 1px, transparent 1px),
+    linear-gradient(var(--lab-grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--lab-grid-minor) 1px, transparent 1px),
+    linear-gradient(var(--lab-grid-minor) 1px, transparent 1px);
+  background-size:
+    120px 120px,
+    120px 120px,
+    24px 24px,
+    24px 24px;
+  background-position: 50% 50%;
+  mask-image: radial-gradient(ellipse 90% 80% at 50% 48%, #000 30%, transparent 100%);
+  opacity: 0;
+  transition: opacity 1.2s;
+}
+.lab[data-entered='true'] .lab-blueprint {
+  opacity: 1;
+}
+
+/* Chapter text sits in the left 42% of the content, beside the scene box on the right. */
+.lab .lab-chapter-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+  align-items: center;
+  padding-block: clamp(96px, 13svh, 150px) clamp(80px, 11svh, 120px);
+}
+.lab .lab-chapter-copy {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+}
+.lab .lab-chapter-number {
+  position: absolute;
+  z-index: -1;
+  top: -0.58em;
+  left: -0.05em;
+  color: transparent;
+  font:
+    600 clamp(110px, 14vw, 230px)/1 var(--lab-display),
+    sans-serif;
+  letter-spacing: -0.06em;
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--lab-accent) 55%, transparent);
+  opacity: 0.4;
+  pointer-events: none;
+}
+.lab .lab-chapter-title {
+  font-size: clamp(34px, 3.9vw, 68px);
+  font-weight: 500;
+  line-height: 1.03;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.lab .lab-chapter-line {
+  max-width: 38ch;
+  margin-top: clamp(14px, 2.4svh, 24px);
+  color: #b3b9cb;
+  font-size: clamp(16px, 1.3vw, 21px);
+  line-height: 1.5;
+}
+.lab .lab-chapter-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: clamp(20px, 3.4svh, 34px);
+  padding: 10px 18px;
+  border: 1px solid #e8ecff2e;
+  border-radius: 999px;
+  background: rgba(10, 12, 20, 0.6);
+  font:
+    500 11px/1.4 var(--lab-mono),
+    monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition:
+    border-color 200ms,
+    color 200ms;
+}
+.lab .lab-chapter-link:hover {
+  border-color: var(--lab-secondary);
+  color: var(--lab-ice);
+}
+
+/* Where the scene is drawn: crop marks at its corners and a figure caption under it. */
+.lab .lab-scene-box {
+  --lab-box: min(62svh, 50vw);
+  --lab-crop: color-mix(in srgb, var(--lab-secondary) 42%, transparent);
+  position: absolute;
+  left: calc(70% - var(--lab-box) / 2);
+  top: calc(50svh - var(--lab-box) / 2);
+  width: var(--lab-box);
+  height: var(--lab-box);
+  pointer-events: none;
+}
+.lab .lab-scene-box i {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 0 solid var(--lab-crop);
+}
+.lab .lab-scene-box i:nth-child(1) {
+  top: 0;
+  left: 0;
+  border-width: 1px 0 0 1px;
+}
+.lab .lab-scene-box i:nth-child(2) {
+  top: 0;
+  right: 0;
+  border-width: 1px 1px 0 0;
+}
+.lab .lab-scene-box i:nth-child(3) {
+  bottom: 0;
+  left: 0;
+  border-width: 0 0 1px 1px;
+}
+.lab .lab-scene-box i:nth-child(4) {
+  bottom: 0;
+  right: 0;
+  border-width: 0 1px 1px 0;
+}
+.lab .lab-scene-note {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 0;
+  right: 0;
+  color: var(--lab-muted);
+  font:
+    500 10px/1.5 var(--lab-mono),
+    monospace;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.lab[data-enhanced='false'] .lab-scene-box {
+  display: none;
+}
+.lab[data-enhanced='false'] .lab-chapter-stage {
+  grid-template-columns: minmax(0, 760px);
+}
+
+/* The finale keeps its own layout: face on the left, the chapter's words on the right. */
+.lab .lab-portrait-copy .lab-chapter-title {
+  font-size: clamp(32px, 3.35vw, 65px);
+}
+.lab .lab-portrait-copy .lab-drives {
+  margin-top: clamp(14px, 2.4svh, 24px);
+}
+
+/* The contact chapter's ways to get in touch. */
+.lab .lab-contact-email {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: clamp(20px, 3.4svh, 34px);
+}
+.lab .lab-contact-email .lab-button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+.lab .lab-contact-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  font:
+    500 11px/1.5 var(--lab-mono),
+    monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.lab .lab-contact-row a {
+  display: inline-block;
+  padding-block: 8px;
+  color: #b6bdce;
+}
+.lab .lab-contact-row a:hover {
+  color: var(--lab-ice);
+}
+
+/* Drawers slide in from the right over the dimmed story. */
+.lab .lab-drawer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--lab-ice);
+  display: flex;
+  justify-content: flex-end;
+}
+.lab .lab-drawer:not([open]) {
+  display: none;
+}
+.lab .lab-drawer::backdrop {
+  background: #030408a8;
+  backdrop-filter: blur(4px);
+}
+.lab .lab-drawer-panel {
+  width: min(560px, 100%);
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: clamp(20px, 3vw, 40px);
+  border-left: 1px solid var(--lab-line);
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--lab-accent) 8%, transparent), transparent 45%), #080a12f5;
+  box-shadow: -40px 0 90px -40px #000;
+}
+.lab .lab-drawer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--lab-line);
+}
+.lab .lab-drawer-head h2 {
+  margin-top: 12px;
+  font-size: clamp(30px, 3.2vw, 46px);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+.lab .lab-drawer-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #e8ecff38;
+  border-radius: 50%;
+  font-size: 22px;
+  line-height: 1;
+}
+.lab .lab-drawer-close:hover {
+  border-color: var(--lab-secondary);
+}
+.lab .lab-drawer-body {
+  display: grid;
+  gap: 24px;
+  padding-top: 24px;
+  color: #c3c9da;
+  font-size: 16px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.lab .lab-drawer-body h3 {
+  margin: 0;
+}
+.lab :is(.lab-drawer-groups h3, .lab-drawer-meta) {
+  color: color-mix(in srgb, var(--lab-secondary) 55%, var(--lab-ice));
+  font:
+    500 11px/1.5 var(--lab-mono),
+    monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.lab .lab-drawer-groups {
+  display: grid;
+  gap: 26px;
+}
+.lab .lab-drawer-muted {
+  margin-top: 4px;
+  color: var(--lab-muted);
+  font-size: 14px;
+}
+.lab .lab-drawer-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--lab-ice);
+}
+.lab .lab-drawer-role {
+  display: grid;
+  gap: 14px;
+}
+.lab .lab-drawer-role-title {
+  color: var(--lab-ice);
+  font-size: clamp(19px, 1.6vw, 24px);
+  line-height: 1.3;
+}
+.lab .lab-drawer-points {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-inline-start: 1.2em;
+}
+.lab .lab-drawer-points li::marker {
+  color: var(--lab-secondary);
+}
+.lab .lab-drawer-role a {
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+.lab .lab-drawer-projects {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lab .lab-drawer-projects > li {
+  padding-block: 20px;
+  border-top: 1px solid var(--lab-line);
+}
+.lab .lab-drawer-projects h3 {
+  color: var(--lab-ice);
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+.lab .lab-drawer-projects p {
+  margin-top: 8px;
+}
+.lab .lab-drawer .lab-form {
+  padding: 0;
+}
+
+/* Drift: play and pause share one control in the top bar. */
+.lab .lab-drift-icon {
+  width: 9px;
+  height: 10px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.lab .lab-drift[data-playing='true'] {
+  color: var(--lab-secondary);
+}
+.lab .lab-drift[data-playing='true'] .lab-drift-icon {
+  background: linear-gradient(90deg, currentColor 35%, transparent 35% 65%, currentColor 65%);
+  clip-path: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lab .lab-blueprint {
+    background-position: 50% calc(50% - var(--lab-page, 0) * 360px);
+  }
+  /* Held chapters keep moving with the scroll: the words rise and the number drifts against them. */
+  .lab[data-enhanced='true'] .lab-chapter-copy {
+    translate: 0 calc((0.5 - var(--lab-through, 0)) * 36px);
+  }
+  .lab[data-enhanced='true'] .lab-chapter-number {
+    translate: 0 calc((var(--lab-through, 0) - 0.5) * 48px);
+  }
+  .lab .lab-drawer[open] .lab-drawer-panel {
+    animation: lab-drawer-in 520ms var(--lab-ease-out) both;
+  }
+  .lab .lab-drawer[open]::backdrop {
+    animation: lab-drawer-dim 400ms ease-out both;
+  }
+  @keyframes lab-drawer-in {
+    from {
+      opacity: 0;
+      translate: 48px 0;
+    }
+  }
+  @keyframes lab-drawer-dim {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+/* Phones: the scene above, the words in the lower part of the screen. */
+@media (max-width: 720px) {
+  .lab .lab-chapter-stage {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding-block: 55svh clamp(72px, 10svh, 96px);
+  }
+  .lab[data-enhanced='false'] .lab-chapter-stage {
+    justify-content: center;
+    padding-top: 96px;
+  }
+  .lab .lab-scene-box {
+    --lab-box: 70vw;
+    left: 15%;
+    top: calc(28svh - var(--lab-box) / 2);
+  }
+  .lab .lab-chapter-number {
+    font-size: clamp(84px, 26vw, 120px);
+  }
+  .lab .lab-chapter-title {
+    font-size: clamp(28px, 7.4vw, 40px);
+  }
+  .lab .lab-chapter-line {
+    font-size: 16px;
+  }
+  .lab .lab-drawer .lab-form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .lab .lab-drift-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

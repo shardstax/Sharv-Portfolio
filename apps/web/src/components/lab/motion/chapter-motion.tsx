@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef } from 'react';
-import type { SectionKey } from '../lab-store';
 
 const GLYPHS = '01+·/×';
 const SWEEP_MS = 700;
@@ -11,7 +10,7 @@ export function LabChapter({
   title,
   motion,
 }: {
-  active?: SectionKey;
+  active?: string;
   index: number;
   title?: string;
   motion: boolean;

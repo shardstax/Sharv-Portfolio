@@ -1,28 +1,44 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { AdditiveBlending, MathUtils, type Points, type ShaderMaterial } from 'three';
+import {
+  AdditiveBlending,
+  DataTexture,
+  FloatType,
+  MathUtils,
+  NearestFilter,
+  RGBAFormat,
+  type Points,
+  type ShaderMaterial,
+} from 'three';
 import type { LabSettings } from '@/server/validation';
 import { quality } from '../quality';
-import { SECTION_ORDER, type LabStore } from '../lab-store';
-import { journeyVertex, journeyFragment } from '../shaders/journey';
+import type { LabSection, LabStore } from '../lab-store';
+import { sceneId, storyFragment, storyVertex } from '../shaders/story';
 import { sampleName, sampleOrb, samplePortrait } from './identity-samples';
 import { vertexIndex } from './vertex-index';
 import { PortraitStill } from './portrait-still';
 import { PortraitStatic } from './portrait-static';
-import { journeyShapes } from './journey-shapes';
-import { journeyUniforms, layoutJourney } from './journey-layout';
-import type { PlanetOrbit } from './use-planet-orbit';
+import { layoutStory, storyUniforms } from './story-layout';
+import { ChapterClock } from './story/chapter-clock';
+import { isPluginScene, type SceneContext } from './story/plugin';
+import { STORY_PLUGINS } from './story/registry';
+import { buildSceneTargets, TARGET_WIDTH } from './story/scene-targets';
 
 /** How long the visitor must hold for the face to scatter across the whole screen. */
 const SCATTER_BUILD_SECONDS = 2.2;
 /** How slowly the particles drift home after release (the time constant of the decay). */
 const SCATTER_RETURN_SECONDS = 1.5;
+/** Under reduced motion every scene shows its settled pose, long after its arrival. */
+const SETTLED_SECONDS = 60;
 
-export type JourneyProps = {
+export type StoryParticlesProps = {
   name: string;
   family: string;
   accent: string;
+  secondary: string;
   portrait?: LabSettings['portrait'];
+  chapters: readonly Pick<LabSection, 'key' | 'scene'>[];
+  context: SceneContext;
   store: LabStore;
   onFailure: () => void;
   onOrb: () => void;
@@ -30,20 +46,38 @@ export type JourneyProps = {
   onPortraitReady?: () => void;
 };
 
-export function JourneyParticles({
+/** Every scene the story uses, laid out once in a float texture the shader reads by particle. */
+function useSceneTargets(chapters: StoryParticlesProps['chapters'], count: number, context: SceneContext) {
+  const targets = useMemo(() => {
+    const scenes = new Set(chapters.map(({ scene }) => scene).filter(isPluginScene));
+    const built = buildSceneTargets(
+      [...scenes].map((scene) => STORY_PLUGINS[scene]),
+      count,
+      context,
+    );
+    const texture = new DataTexture(built.data, TARGET_WIDTH, built.height, RGBAFormat, FloatType);
+    texture.minFilter = texture.magFilter = NearestFilter;
+    texture.needsUpdate = true;
+    return { texture, rows: built.rows, blocks: built.blocks };
+  }, [chapters, count, context]);
+  useEffect(() => () => targets.texture.dispose(), [targets]);
+  return targets;
+}
+
+export function StoryParticles({
   name,
   family,
   accent,
   secondary,
   portrait,
+  chapters,
+  context,
   store,
-  work,
-  orbit,
   onFailure,
   onOrb,
   onNameReady,
   onPortraitReady,
-}: JourneyProps & { secondary: string; work: boolean; orbit: PlanetOrbit }) {
+}: StoryParticlesProps) {
   const budget = quality[store.tier],
     count = budget.portrait;
   const [letters, setLetters] = useState<Awaited<ReturnType<typeof sampleName>>>();
@@ -51,6 +85,7 @@ export function JourneyParticles({
   const points = useRef<Points>(null);
   const enteredAt = useRef<number | null>(null);
   const [electricity] = useState(() => new PortraitStatic());
+  const [chapterClock] = useState(() => new ChapterClock());
   useEffect(() => {
     const abort = new AbortController();
     sampleName(name, family, count, abort.signal)
@@ -78,10 +113,10 @@ export function JourneyParticles({
   }, [name, family, portrait, count, onFailure, onOrb, onNameReady, onPortraitReady]);
 
   const indices = useMemo(() => vertexIndex(count), [count]);
-  const shapes = useMemo(() => journeyShapes(count), [count]);
+  const targets = useSceneTargets(chapters, count, context);
   const uniforms = useMemo(
-    () => journeyUniforms(accent, secondary, budget.name, orbit),
-    [accent, secondary, budget.name, orbit],
+    () => storyUniforms(accent, secondary, budget.name),
+    [accent, secondary, budget.name],
   );
   const parameters = useMemo(() => ({ uniforms }), [uniforms]);
   const material = useRef<ShaderMaterial & { uniforms: typeof uniforms }>(null);
@@ -89,18 +124,24 @@ export function JourneyParticles({
     if (store.booting) enteredAt.current = null;
     else enteredAt.current ??= clock.elapsedTime;
     if (!points.current || !material.current || !letters) return;
-    const index = Math.floor(store.stage);
-    const from = store.stageKeys[index],
-      to = store.stageKeys[Math.ceil(store.stage)] ?? from;
+    const index = Math.floor(store.stage),
+      next = Math.ceil(store.stage);
+    const fromKey = store.stageKeys[index],
+      toKey = store.stageKeys[next] ?? fromKey;
+    const fromScene = store.stageScenes[index],
+      toScene = store.stageScenes[next] ?? fromScene;
+    const from = fromKey ? store.sections[fromKey] : undefined,
+      to = toKey ? store.sections[toKey] : undefined;
     const u = material.current.uniforms;
-    points.current.visible = !!from && !!(store.sections[from]?.coverage || store.sections[to]?.coverage);
+    points.current.visible = !!fromScene && !!(from?.coverage || to?.coverage);
     u.uFacePresence.value = 0;
     const motion = !store.reduced;
     const dt = Math.min(0.1, delta);
+    const restingScene = store.stageScenes[Math.round(store.stage)];
     const calm = u.uGlitch.value === 0;
     u.uGlitch.value = electricity.advance(
       dt,
-      motion && !store.booting && !!store.sections.portrait?.coverage && !!cloud?.photo,
+      motion && !store.booting && points.current.visible && restingScene === 'face' && !!cloud?.photo,
     );
     u.uGlitchSeed.value = electricity.seed;
     if (calm && u.uGlitch.value > 0) store.cue?.('crackle');
@@ -110,15 +151,34 @@ export function JourneyParticles({
       store.muffle?.(0);
       return;
     }
-    u.uFrom.value = SECTION_ORDER.findIndex((key) => key === from);
-    u.uTo.value = SECTION_ORDER.findIndex((key) => key === to);
+    u.uTargets.value = targets.texture;
+    u.uBlockRows.value = targets.rows;
+    u.uFromScene.value = sceneId(fromScene);
+    u.uToScene.value = sceneId(toScene);
+    u.uFromBlock.value = targets.blocks.get(fromScene) ?? 0;
+    u.uToBlock.value = targets.blocks.get(toScene) ?? 0;
     u.uTravel.value = store.stage - index;
-    u.uFacePresence.value = from === 'portrait' ? 1 : to === 'portrait' ? u.uTravel.value : 0;
-    layoutJourney(u, store, viewport, size, letters.aspect, cloud, count);
+    // The face is present while it holds the screen and fades with the flight in either direction.
+    u.uFacePresence.value =
+      fromScene === 'face' && toScene === 'face'
+        ? 1
+        : fromScene === 'face'
+          ? 1 - u.uTravel.value
+          : toScene === 'face'
+            ? u.uTravel.value
+            : 0;
+    const times = chapterClock.advance(store.stage, clock.elapsedTime);
+    if (motion) u.uSceneTimes.value.set(times.from, times.to);
+    else u.uSceneTimes.value.set(SETTLED_SECONDS, SETTLED_SECONDS);
+    u.uThroughs.value.set(from?.through ?? 0, to?.through ?? 0);
+    const face = fromScene === 'face' ? from : toScene === 'face' ? to : undefined;
+    layoutStory(u, viewport, size, letters.aspect, cloud, count, motion ? (face?.progress ?? 0.5) : null);
     const { width: w, height: h } = viewport;
     const pointer = store.pointer;
     const k = motion ? 1 - Math.exp(-Math.min(delta, 0.1) * 7.5) : 1;
     if (pointer.inside) u.uPointer.value.lerp({ x: (pointer.x * w) / 2, y: (pointer.y * h) / 2 }, k);
+    const box = u.uBox.value;
+    u.uPointerScene.value.set((u.uPointer.value.x - box.x) / box.z, (u.uPointer.value.y - box.y) / box.z);
     u.uPush.value = MathUtils.lerp(u.uPush.value, motion && pointer.inside ? 1 : 0, k);
     u.uRotation.value.x = MathUtils.lerp(
       u.uRotation.value.x,
@@ -152,20 +212,18 @@ export function JourneyParticles({
     u.uMotion.value = Number(motion);
     u.uTime.value = motion ? u.uTime.value + dt : 0;
     u.uDpr.value = gl.getPixelRatio();
-    u.uBeltYaw.value = store.skillsYaw();
-    u.uWorkSpin.value = store.workSpin % (2 * Math.PI);
-    u.uWorkVisible.value = Number(work);
-    // The signal swells as the visitor scrolls through Contact, and surges as they type.
+    // The contact signal swells as the visitor scrolls through its chapter, and surges as they type.
+    const contact = fromScene === 'contact' ? from : toScene === 'contact' ? to : undefined;
     const typed = Math.max(0, 1 - (performance.now() - store.signalAt) / 1200) ** 2;
-    const swell = Math.sin(Math.PI * (store.sections.contact?.through ?? 0)) * 0.45;
+    const swell = Math.sin(Math.PI * (contact?.through ?? 0)) * 0.45;
     u.uSurge.value = motion ? Math.max(typed, swell) : 0;
-    points.current.geometry.setDrawRange(0, from === 'hero' && to === 'hero' ? budget.name : count);
+    points.current.geometry.setDrawRange(0, fromScene === 'name' && toScene === 'name' ? budget.name : count);
     if (motion && !store.booting) invalidate();
   });
   if (!letters) return null;
   return (
     <>
-      <points ref={points} name="journey-particles" frustumCulled={false}>
+      <points ref={points} name="story-particles" frustumCulled={false}>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[letters.positions, 3]} />
           <bufferAttribute
@@ -181,17 +239,13 @@ export function JourneyParticles({
             attach="attributes-turnColor"
             args={[cloud?.turnColors ?? cloud?.colors ?? letters.positions, 3]}
           />
-          <bufferAttribute attach="attributes-satellite" args={[shapes.satellite, 4]} />
-          <bufferAttribute attach="attributes-belt" args={[shapes.belt, 3]} />
-          <bufferAttribute attach="attributes-ring" args={[shapes.ring, 3]} />
-          <bufferAttribute attach="attributes-wave" args={[shapes.wave, 3]} />
           <bufferAttribute attach="attributes-aIndex" args={[indices, 1]} />
         </bufferGeometry>
         <shaderMaterial
           ref={material}
           args={[parameters]}
-          vertexShader={journeyVertex}
-          fragmentShader={journeyFragment}
+          vertexShader={storyVertex}
+          fragmentShader={storyFragment}
           transparent
           depthWrite={false}
           blending={AdditiveBlending}

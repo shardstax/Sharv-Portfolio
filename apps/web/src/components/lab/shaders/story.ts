@@ -1,58 +1,80 @@
-import { orbitGeometry } from './planet';
+import { STORY_SCENES, type StoryScene } from '../story';
+import { STORY_PLUGINS } from '../scenes/story/registry';
+import { TARGET_WIDTH } from '../scenes/story/scene-targets';
 import { identityTargets } from './journey-identity';
-import { orbitalTargets } from './journey-targets';
 
-export const journeyVertex = /* glsl */ `
+/** The number each scene goes by in the shader: its place in the scene library. */
+export const sceneId = (scene: StoryScene) => STORY_SCENES.findIndex(({ key }) => key === scene);
+
+const plugins = Object.values(STORY_PLUGINS);
+const pluginDispatch = plugins
+  .map(({ scene }) => `  if (scene == ${sceneId(scene)}) return ${scene}Scene(d, seed);`)
+  .join('\n');
+
+export const storyVertex = /* glsl */ `
 attribute float aIndex;
 attribute vec3 portraitPosition, portraitColor, turnPosition, turnColor;
-attribute vec4 satellite;
-attribute vec3 belt, ring, wave;
-uniform vec3 uNameLayout,uFaceLayout,uBelt,uAccent,uSecondary;
-uniform vec2 uPointer,uRotation,uViewport;
+uniform vec3 uNameLayout,uFaceLayout,uBox,uAccent,uSecondary;
+uniform vec2 uPointer,uPointerScene,uRotation,uViewport,uSceneTimes,uThroughs;
 uniform float uPhotoAspect,uTurn,uIntroSeconds,uScatter,uTime,uMotion,uDpr,uNameCount,uPush;
-uniform float uNameDensity,uFaceDensity,uFaceOpacity,uGlitch,uGlitchSeed,uBeltYaw,uWorkSpin,uSurge,uWorkVisible;
-uniform int uFrom,uTo;
+uniform float uNameDensity,uFaceDensity,uBoxDensity,uFaceOpacity,uGlitch,uGlitchSeed,uSurge;
+uniform int uFromScene,uToScene,uFromBlock,uToBlock,uBlockRows;
 uniform float uTravel;
+uniform sampler2D uTargets;
 varying vec3 vLight;
 varying float vAlpha;
 varying vec2 vStretch;
 struct Sample { vec3 p; vec3 light; float alpha; float size; };
+// Scenes read these as if they were uniforms; they hold the values of the chapter being drawn,
+// which differ between the chapter the particles leave and the one they fly to.
+float uSceneTime, uThrough;
 float hash(float n) { return fract(sin(n) * 43758.5453); }
 vec3 flow(vec3 p) {
   return vec3(cos(p.y)-sin(p.z),cos(p.z)-sin(p.x),cos(p.x)-sin(p.y));
 }
-${orbitGeometry}
 ${identityTargets}
-${orbitalTargets}
+${plugins.map(({ glsl }) => glsl).join('\n')}
 
-Sample target(int stage, vec3 seed) {
-  if (stage == 0) return nameTarget(seed);
-  if (stage == 1) return satelliteTarget(seed);
-  if (stage == 2) return beltTarget(seed);
-  if (stage == 3) return workTarget(seed);
-  if (stage == 4) return waveTarget(seed);
-  return faceTarget(seed);
+Sample pluginTarget(int scene, vec4 d, vec3 seed) {
+${pluginDispatch}
+  return Sample(vec3(0.),vec3(0.),0.,1.);
+}
+
+Sample target(int scene, int block, bool leaving, vec3 seed) {
+  if (scene == ${sceneId('name')}) return nameTarget(seed);
+  if (scene == ${sceneId('face')}) return faceTarget(seed);
+  uSceneTime = leaving ? uSceneTimes.x : uSceneTimes.y;
+  uThrough = leaving ? uThroughs.x : uThroughs.y;
+  int i = int(aIndex+0.5);
+  vec4 d = texelFetch(uTargets,ivec2(i%${TARGET_WIDTH},block*uBlockRows+i/${TARGET_WIDTH}),0);
+  Sample s = pluginTarget(scene,d,seed);
+  vec2 away = s.p.xy-uPointerScene;
+  float dist = length(away);
+  s.p.xy += away/max(dist,0.001)*exp(-dist*dist*60.)*0.05*uPush;
+  s.p += flow(s.p*6.+vec3(uTime*0.21,seed.y,uTime*0.13))*0.002*uMotion;
+  s.p = vec3(uBox.xy+s.p.xy*uBox.z,s.p.z*uBox.z);
+  s.size *= uBoxDensity;
+  return s;
 }
 
 void main() {
   vec3 seed = vec3(hash(aIndex*0.17+9.),hash(aIndex*0.31+2.),hash(aIndex*0.53+1.));
-  Sample s = target(uFrom,seed);
+  Sample s = target(uFromScene,uFromBlock,true,seed);
   vStretch = vec2(0.);
-  if (uFrom != uTo && uTravel > 0.) {
+  if (uTravel > 0.) {
     if (uMotion < 0.5) {
       // A distributed dissolve keeps both silhouettes stationary in the same draw.
       float fade = smoothstep(0.,0.07, uTravel*1.07-seed.y);
-      if (fade > 0.5) s = target(uTo,seed);
+      if (fade > 0.5) s = target(uToScene,uToBlock,false,seed);
       s.alpha *= abs(1.-2.*fade);
     } else {
-      Sample dest = target(uTo,seed);
+      Sample dest = target(uToScene,uToBlock,false,seed);
       float side = clamp(s.p.x/uViewport.x+0.5,0.,1.);
       float delay = 0.28*seed.y+0.12*(1.-side);
       float t = clamp((uTravel-delay)/0.60,0.,1.);
       float k = smoothstep(0.,1.,t), q = 1.-k;
-      float sweep = mod(float(uFrom+uTo),2.)<0.5 ? -1. : 1.;
-      vec3 c1 = vec3(uViewport*vec2(0.54*sweep,0.33),0.75);
-      vec3 c2 = vec3(uViewport*vec2(-0.43*sweep,-0.30),0.48);
+      vec3 c1 = vec3(uViewport*vec2(0.54,0.33),0.75);
+      vec3 c2 = vec3(uViewport*vec2(-0.43,-0.30),0.48);
       vec3 tangent = q*q*(c1-s.p)+2.*q*k*(c2-c1)+k*k*(dest.p-c2);
       float gather = sin(3.14159*k);
       vec3 path = q*q*q*s.p+3.*q*q*k*c1+3.*q*k*k*c2+k*k*k*dest.p;
@@ -68,7 +90,6 @@ void main() {
       vStretch = normalize(tangent.xy+vec2(0.0001))*gather*0.95;
     }
   }
-  if (uPlanetPresence>0. && behindPlanet(s.p)) s.alpha *= 1.-smoothstep(0.,0.18,uPlanetPresence);
   vec4 mv = modelViewMatrix*vec4(s.p,1.);
   gl_Position = projectionMatrix*mv;
   gl_PointSize = clamp(s.size*uDpr*8./max(1.,-mv.z),1.,9.*uDpr);
@@ -76,7 +97,8 @@ void main() {
   vAlpha = s.alpha;
 }
 `;
-export const journeyFragment = /* glsl */ `
+
+export const storyFragment = /* glsl */ `
 varying vec3 vLight;
 varying float vAlpha;
 varying vec2 vStretch;

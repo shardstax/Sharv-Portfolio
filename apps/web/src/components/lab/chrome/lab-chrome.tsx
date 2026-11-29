@@ -1,25 +1,29 @@
 import Link from 'next/link';
-import type { LabSection, LabStore, SectionKey } from '../lab-store';
+import type { LabSection, LabStore } from '../lab-store';
 import { LabChapter } from '../motion/chapter-motion';
 import type { LabSound } from '../sound';
+import type { Drift } from '../story/use-drift';
+import { DriftControl } from './drift-control';
 import { SoundControls } from './sound-controls';
 
 export function LabChrome({
   initials,
-  sections,
+  chapters,
   active,
   store,
   sound,
+  drift,
   motion,
 }: {
   initials: string;
-  sections: LabSection[];
-  active?: SectionKey;
+  chapters: LabSection[];
+  active?: string;
   store: LabStore;
   sound: LabSound;
+  drift: Drift;
   motion: boolean;
 }) {
-  const index = sections.findIndex((section) => section.key === active);
+  const index = chapters.findIndex((chapter) => chapter.key === active);
   return (
     <>
       <a className="lab-skip" href="#lab-content">
@@ -31,14 +35,15 @@ export function LabChrome({
           <span>/ lab</span>
         </div>
         <div className="lab-actions">
+          <DriftControl drift={drift} />
           <SoundControls sound={sound} />
           <Link href="/" className="lab-return">
             ← Main site
           </Link>
         </div>
       </header>
-      <nav className="lab-rail" aria-label="Lab sections">
-        {sections.map(({ key, title }) => (
+      <nav className="lab-rail" aria-label="Chapters">
+        {chapters.map(({ key, title }) => (
           <a
             key={key}
             href={`#lab-${key}`}
@@ -55,7 +60,7 @@ export function LabChrome({
           </a>
         ))}
       </nav>
-      <LabChapter active={active} index={index} title={sections[index]?.title} motion={motion} />
+      <LabChapter active={active} index={index} title={chapters[index]?.title} motion={motion} />
     </>
   );
 }

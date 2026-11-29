@@ -29,30 +29,6 @@ export function workCards(projects: ProjectSummary[]): LabWork[] {
   });
 }
 
-export function wrap(value: number, period: number) {
-  return ((value % period) + period) % period;
-}
-
-/** The occurrence of this slot closest to the unwrapped playhead. */
-export function nearestTurn(slot: number, position: number, period: number) {
-  return slot + Math.round((position - slot) / period) * period;
-}
-
-export const orbitSize = (count: number) => (count ? count * Math.max(1, Math.ceil(7 / count)) : 0);
-
-export function orbitAngle(position: number, slots: number) {
-  return position * ((2 * Math.PI) / slots);
-}
-
-export function releasePosition(position: number, speed: number) {
-  return Math.round(position + Math.max(-2, Math.min(2, speed * 0.18)));
-}
-
-export function glide(t: number) {
-  if (t <= 0 || t >= 1) return t <= 0 ? 0 : 1;
-  return t < 0.5 ? 2 ** (20 * t - 11) : 1 - 2 ** (9 - 20 * t);
-}
-
 /** A stable pseudo-random generator seeded by a string, for per-project cover art. */
 export function seeded(text: string) {
   let h = 2166136261;

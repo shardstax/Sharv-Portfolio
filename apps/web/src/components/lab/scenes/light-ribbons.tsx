@@ -39,9 +39,11 @@ export function LightRibbons({
   const material = useRef<ShaderMaterial & { uniforms: typeof uniforms }>(null);
   useFrame(({ viewport }, delta) => {
     if (!lines.current || !material.current) return;
-    const hero = store.sections.hero;
-    const coverage = hero?.coverage ?? 0;
-    lines.current.visible = !!hero?.nearby && coverage > 0;
+    // The ribbons only ever sit under the name.
+    const key = store.stageKeys[store.stageScenes.indexOf('name')];
+    const name = key ? store.sections[key] : undefined;
+    const coverage = name?.coverage ?? 0;
+    lines.current.visible = !!name?.nearby && coverage > 0;
     if (!lines.current.visible) return;
     const u = material.current.uniforms;
     u.uViewport.value.set(viewport.width, viewport.height);

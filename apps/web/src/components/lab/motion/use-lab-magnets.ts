@@ -1,7 +1,7 @@
 import { useEffect, type RefObject } from 'react';
 import { clamp } from '../lab-store';
 
-const CONTROLS = '.lab-button, .lab-skip, .lab-bar :is(a, button), .lab-rail a';
+const CONTROLS = '.lab-button, .lab-chapter-link, .lab-skip, .lab-bar :is(a, button), .lab-rail a';
 const MAX_OFFSET = 8;
 const STIFFNESS = 24;
 

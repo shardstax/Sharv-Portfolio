@@ -1,7 +1,7 @@
 import { useEffect, useState, type RefObject } from 'react';
 import Lenis from 'lenis';
 import { labMoment } from './lab-analytics';
-import { clamp, journeyStage, roleOrbit, type LabSection, type LabStore, type SectionKey } from './lab-store';
+import { clamp, journeyStage, storyEnergy, type LabSection, type LabStore } from './lab-store';
 
 /** How far, in viewports, the scroll target may run ahead of the page. */
 const MAX_LEAD = 0.42;
@@ -11,11 +11,11 @@ const GESTURE_GAP = 170;
 const SETTLE_MS = 450;
 
 /**
- * Where chapters come to rest: each section's arrival, and for content taller than the screen,
+ * Where chapters come to rest: each chapter's arrival, and for content taller than the screen,
  * the point where it has scrolled to its end and starts to hold.
  */
 function chapterStops() {
-  return Array.from(document.querySelectorAll<HTMLElement>('.lab-section')).flatMap((section) => {
+  return Array.from(document.querySelectorAll<HTMLElement>('[data-lab-section]')).flatMap((section) => {
     const top = section.getBoundingClientRect().top + scrollY;
     const overflow = (section.querySelector<HTMLElement>('.lab-hold')?.offsetHeight ?? 0) - innerHeight;
     return overflow > 1 ? [top, top + overflow] : [top];
@@ -77,22 +77,23 @@ function calmScroll() {
 
 export function useLabScroll(
   root: RefObject<HTMLElement | null>,
-  sections: LabSection[],
+  chapters: readonly Pick<LabSection, 'key' | 'scene'>[],
   store: LabStore,
   reduced: boolean,
 ) {
-  const [active, setActive] = useState<SectionKey | undefined>(sections[0]?.key);
-  const [activeRole, setActiveRole] = useState(-1);
+  const [active, setActive] = useState<string | undefined>(chapters[0]?.key);
   useEffect(() => {
     const container = root.current;
     if (!container) return;
-    const elements = sections.flatMap(({ key }) => {
-      const el = container.querySelector<HTMLElement>(`#lab-${key}`);
-      return el ? [{ key, el }] : [];
+    const elements = chapters.flatMap(({ key, scene }) => {
+      const el = container.querySelector<HTMLElement>(`#lab-${CSS.escape(key)}`);
+      return el ? [{ key, scene, el }] : [];
     });
     const coarse = matchMedia('(any-pointer: coarse)');
-    store.update({ stageKeys: elements.map(({ key }) => key) });
-    const roles = Array.from(container.querySelectorAll<HTMLElement>('[data-lab-role]'));
+    store.update({
+      stageKeys: elements.map(({ key }) => key),
+      stageScenes: elements.map(({ scene }) => scene),
+    });
     let lenis: Lenis | null = null;
     const configure = () => {
       lenis?.destroy();
@@ -114,8 +115,7 @@ export function useLabScroll(
     });
     let lastY = scrollY;
     let frame = 0;
-    let current: SectionKey | undefined;
-    let currentRole = -1;
+    let current: string | undefined;
     const measure = () => {
       frame = 0;
       const h = Math.max(1, innerHeight);
@@ -129,22 +129,11 @@ export function useLabScroll(
       lastY = scrollY;
       let best = -1;
       let next = current;
-      let nearest = -1;
       const rects = elements.map(({ key, el }) => {
         const rect = el.getBoundingClientRect();
         const section = store.measureSection(key, rect.top, rect.height, h);
-        // Page content follows the same progress through CSS, so held sections keep moving.
+        // Page content follows the same progress through CSS, so held chapters keep moving.
         if (section.nearby) el.style.setProperty('--lab-through', section.through.toFixed(4));
-        if (key === 'skills' && section.coverage > 0) store.constellation.measure();
-        if (key === 'experience' && section.coverage > 0) {
-          roles.forEach((role, i) => {
-            const card = role.getBoundingClientRect();
-            store.roleOffsets[i] = (card.top + card.height / 2) / h - 0.5;
-            if (nearest < 0 || Math.abs(store.roleOffsets[i]) < Math.abs(store.roleOffsets[nearest]))
-              nearest = i;
-          });
-          store.update({ orbit: roleOrbit(store.roleOffsets) });
-        }
         if (section.coverage > best) {
           best = section.coverage;
           next = key;
@@ -152,16 +141,10 @@ export function useLabScroll(
         return rect;
       });
       store.update({ stage: journeyStage(rects, h) });
-      const resting = store.stageKeys[Math.round(store.stage)];
-      const flight = Math.sin(Math.PI * (store.stage - Math.floor(store.stage)));
-      store.score?.(resting === 'portrait' ? 1 : resting === 'hero' ? 0.8 : Math.max(0.3, flight));
+      store.score?.(storyEnergy(store.stage, store.stageScenes));
       if (next !== current) {
         current = next;
         setActive(next);
-      }
-      if (nearest !== currentRole) {
-        currentRole = nearest;
-        setActiveRole(nearest);
       }
       store.invalidate?.();
     };
@@ -175,7 +158,6 @@ export function useLabScroll(
       resize.observe(el);
       intersection.observe(el);
     }
-    roles.forEach((role) => resize.observe(role));
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
     return () => {
@@ -189,8 +171,8 @@ export function useLabScroll(
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
     };
-  }, [root, sections, store, reduced]);
-  return { active, activeRole };
+  }, [root, chapters, store, reduced]);
+  return { active };
 }
 
 export function useLabPointer(store: LabStore, enabled: boolean) {
@@ -217,7 +199,7 @@ export function useLabPointer(store: LabStore, enabled: boolean) {
         !e.isPrimary ||
         e.button !== 0 ||
         !(e.target instanceof Element) ||
-        !e.target.closest('#lab-portrait') ||
+        !e.target.closest('[data-scene="face"]') ||
         e.target.closest('button:not([data-lab-scatter]),a,input')
       )
         return;

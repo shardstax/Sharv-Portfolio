@@ -7,7 +7,7 @@ import { Cursor } from '../chrome/cursor';
 import { useLabReveal } from '../motion/use-lab-reveal';
 import { useLabTilt } from '../motion/use-lab-tilt';
 import { WorkCover } from '../sections/work-cover';
-import { WorkLinks } from '../sections/work-card';
+import { WorkLinks } from '../sections/work-links';
 import type { LabWork } from '../work';
 import { CaseChapters } from './case-chapters';
 

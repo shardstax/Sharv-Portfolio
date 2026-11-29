@@ -18,27 +18,9 @@ type ProjectChoice = { slug: string; title: string; published: boolean };
 type ProjectDraft = { project: { slug: string; title: string }; published: boolean; deleted: boolean };
 
 const endpoint = '/api/v1/admin/lab';
-const sectionLabels = {
-  boot: 'Boot',
-  hero: 'Hero',
-  experience: 'Experience',
-  skills: 'Skills',
-  work: 'Work',
-  contact: 'Contact',
-  portrait: 'Principle (finale)',
-} satisfies Record<LabSettings['sections'][number]['key'], string>;
+// The story chapters carry the rest of the Lab's words; these two frame the page around them.
 const words = [
-  { key: 'heroKicker', label: 'Hero kicker', max: 80 },
-  { key: 'heroTagline', label: 'Hero tagline', max: 160 },
   { key: 'scrollHint', label: 'Scroll hint', max: 60 },
-  { key: 'principle', label: 'Principle', max: 240, rows: 3, hint: 'One line per row' },
-  { key: 'principleHighlight', label: 'Principle highlight', max: 80 },
-  { key: 'drives', label: 'Drives', max: 600, rows: 4 },
-  { key: 'experienceTitle', label: 'Experience title', max: 80 },
-  { key: 'skillsTitle', label: 'Skills title', max: 80 },
-  { key: 'workTitle', label: 'Work title', max: 80 },
-  { key: 'contactTitle', label: 'Contact title', max: 120 },
-  { key: 'contactText', label: 'Contact text', max: 300, rows: 3 },
   { key: 'footerLine', label: 'Footer line', max: 120 },
 ] as const;
 const portraitSlots = [
@@ -370,49 +352,18 @@ export function LabEditor() {
               />
             </fieldset>
             <fieldset className="studio-fieldset" disabled={busy}>
-              <legend>Sections</legend>
-              <p className="studio-muted">The section order is fixed.</p>
-              <div className="studio-lab-sections">
-                {form.sections.map((section) => (
-                  <label className="studio-check" key={section.key}>
-                    <input
-                      type="checkbox"
-                      role="switch"
-                      checked={section.enabled}
-                      disabled={section.key === 'hero' || section.key === 'contact'}
-                      onChange={(e) =>
-                        update(
-                          'sections',
-                          form.sections.map((item) =>
-                            item.key === section.key ? { ...item, enabled: e.target.checked } : item,
-                          ),
-                        )
-                      }
-                    />
-                    {sectionLabels[section.key]}
-                  </label>
-                ))}
-              </div>
-              <FieldError message={errorAt('validSections') || errorAt('sections')} />
-            </fieldset>
-            <fieldset className="studio-fieldset" disabled={busy}>
               <legend>Words</legend>
-              {words.map((word) => {
-                const props = {
-                  value: form.copy[word.key],
-                  maxLength: word.max,
-                  onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-                    update('copy', { ...form.copy, [word.key]: e.target.value }),
-                };
-                return (
-                  <label key={word.key}>
-                    {word.label}
-                    {'rows' in word ? <textarea rows={word.rows} {...props} /> : <input {...props} />}
-                    {'hint' in word && <small>{word.hint}</small>}
-                    <FieldError message={errorAt('copy.' + word.key)} />
-                  </label>
-                );
-              })}
+              {words.map((word) => (
+                <label key={word.key}>
+                  {word.label}
+                  <input
+                    value={form.copy[word.key]}
+                    maxLength={word.max}
+                    onChange={(e) => update('copy', { ...form.copy, [word.key]: e.target.value })}
+                  />
+                  <FieldError message={errorAt('copy.' + word.key)} />
+                </label>
+              ))}
             </fieldset>
             <fieldset className="studio-fieldset" disabled={busy}>
               <legend>Portrait</legend>

@@ -1,12 +1,11 @@
 import { useEffect, type RefObject } from 'react';
-import type { LabSection } from '../lab-store';
 
 /**
- * Each section's content sticks while the visitor scrolls through a little extra room after it,
+ * Each chapter's content sticks while the visitor scrolls through a little extra room after it,
  * so every chapter rests on screen for a moment before the next one arrives. Content taller than
  * the screen first scrolls to its end, then rests there.
  */
-export function useLabHolds(root: RefObject<HTMLElement | null>, sections: LabSection[]) {
+export function useLabHolds(root: RefObject<HTMLElement | null>, chapters: readonly { key: string }[]) {
   useEffect(() => {
     const holds = Array.from(root.current?.querySelectorAll<HTMLElement>('.lab-hold') ?? []);
     if (!holds.length) return;
@@ -22,5 +21,5 @@ export function useLabHolds(root: RefObject<HTMLElement | null>, sections: LabSe
       resize.disconnect();
       window.removeEventListener('resize', fit);
     };
-  }, [root, sections]);
+  }, [root, chapters]);
 }

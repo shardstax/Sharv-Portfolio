@@ -1,32 +1,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { contentSections, sectionFrame } from '../src/components/lab/lab-store.ts';
+import { sectionFrame, storyEnergy } from '../src/components/lab/lab-store.ts';
 import { SKIES, skyPhase } from '../src/components/lab/sky.ts';
 import { measureForeground } from '../src/components/lab/scenes/portrait-depth.ts';
 
-test('Lab navigation keeps the enabled chapters in story order and closes with Principle', () => {
-  const settings = {
-    sections: [
-      { key: 'hero', enabled: true, order: 30 },
-      { key: 'boot', enabled: true, order: 0 },
-      { key: 'work', enabled: true, order: 40 },
-      { key: 'portrait', enabled: true, order: 10 },
-      { key: 'skills', enabled: false, order: 20 },
-      { key: 'beyond', enabled: true, order: 50 },
-    ],
-    copy: { workTitle: 'Recent builds' },
-  };
-  assert.deepEqual(contentSections(settings), [
-    { key: 'hero', title: 'Hero' },
-    { key: 'work', title: 'Recent builds' },
-    { key: 'portrait', title: 'Principle' },
-  ]);
-  assert.equal(settings.sections[0].key, 'hero');
-  settings.sections[3].enabled = false;
-  assert.deepEqual(
-    contentSections(settings).map((section) => section.key),
-    ['hero', 'work'],
-  );
+test('the soundtrack swells for the name and the face and with every hand-over', () => {
+  const scenes = ['name', 'puzzle', 'puzzle', 'face'];
+  assert.equal(storyEnergy(0, scenes), 0.8);
+  assert.equal(storyEnergy(3, scenes), 1);
+  assert.equal(storyEnergy(1, scenes), 0.3);
+  assert.equal(storyEnergy(1.5, scenes), 1);
+  assert.ok(storyEnergy(1.1, scenes) >= 0.3 && storyEnergy(1.1, scenes) < 0.4);
+  assert.equal(storyEnergy(0.4, scenes), 0.8);
+  assert.equal(storyEnergy(0, []), 0.3);
 });
 
 test('scroll coverage continuously hands the shared cloud to the adjacent section', () => {

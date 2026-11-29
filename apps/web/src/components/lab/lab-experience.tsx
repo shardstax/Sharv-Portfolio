@@ -12,14 +12,12 @@ import {
   type ReactNode,
 } from 'react';
 import type { LabSettings } from '@/server/validation';
-import type { ContactLinks, ExperienceEntry, SkillCategory } from '@/lib/types';
-import { buildConstellation, type LabProject } from './constellation';
-import { journeyRoles } from './journey';
+import type { ContactLinks } from '@/lib/types';
 import { Cursor } from './chrome/cursor';
 import { LabChrome } from './chrome/lab-chrome';
 import { LabGate, rememberVisit, shouldAsk, type GateStep } from './chrome/lab-gate';
 import { useLabSound } from './sound';
-import { contentSections, LabStore } from './lab-store';
+import { LabStore, type LabSection } from './lab-store';
 import { useLabMagnets } from './motion/use-lab-magnets';
 import { askForTilt, useDeviceTilt } from './motion/use-device-tilt';
 import { useLabHolds } from './motion/use-lab-holds';
@@ -29,14 +27,14 @@ import { useLabReveal } from './motion/use-lab-reveal';
 import { labMoment, labVisit } from './lab-analytics';
 import { detectTier, type Tier } from './quality';
 import { SKIES, skyPhase, type SkyPhase } from './sky';
-import { Hero } from './sections/hero';
-import { Portrait } from './sections/portrait';
-import { Experience } from './sections/experience';
-import { Skills } from './sections/skills';
-import { Work } from './sections/work';
-import { Contact } from './sections/contact';
+import type { Chapter, DrawerContent, DrawerKind } from './story/chapters';
+import { StoryChapter } from './story/chapter';
+import { ContactDetails } from './story/contact-details';
+import { FaceChapter } from './story/face-chapter';
+import { NameChapter } from './story/name-chapter';
+import { StoryDrawer } from './story/story-drawer';
+import { useDrift } from './story/use-drift';
 import { useLabPointer, useLabScroll } from './use-lab-scroll';
-import type { LabWork } from './work';
 
 const LabCanvas = dynamic(() => import('./lab-canvas'), { ssr: false });
 
@@ -56,36 +54,32 @@ class CanvasBoundary extends Component<{ children: ReactNode; onFailure: () => v
 export function LabExperience({
   lab,
   name,
-  role,
-  experience,
-  skills,
-  projects,
-  works,
+  chapters,
+  drawers,
+  context,
   contact,
   resume,
-  contactForm,
   fonts,
   displayFamily,
 }: {
   lab: LabSettings;
   name: string;
-  role: string;
-  experience: ExperienceEntry[];
-  skills: SkillCategory[];
-  projects: LabProject[];
-  works: LabWork[];
+  chapters: Chapter[];
+  drawers: DrawerContent;
+  /** What the scenes may label or count. */
+  context: { projects: { slug: string; title: string }[]; skills: string[]; tags: string[] };
   contact: ContactLinks;
   resume: boolean;
-  contactForm: boolean;
   fonts: string;
   displayFamily: string;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const [store] = useState(() => new LabStore());
-  const sections = useMemo(() => contentSections(lab), [lab]);
-  const hasExperience = sections.some((section) => section.key === 'experience');
-  const roles = useMemo(() => journeyRoles(experience, skills), [experience, skills]);
-  const constellation = useMemo(() => buildConstellation(skills, projects), [skills, projects]);
+  const sections = useMemo<LabSection[]>(
+    () => chapters.map(({ id, scene, label }) => ({ key: id, scene, title: label })),
+    [chapters],
+  );
+  const hasFace = chapters.some((chapter) => chapter.scene === 'face');
   const initials = name
     .trim()
     .split(/\s+/u)
@@ -103,9 +97,7 @@ export function LabExperience({
   const [entered, setEntered] = useState(false);
   const [gate, setGate] = useState(true);
   const [ask, setAsk] = useState(false);
-  const [bootMode] = useState(() =>
-    lab.sections.some((section) => section.key === 'boot' && section.enabled) ? lab.bootMode : 'off',
-  );
+  const bootMode = lab.bootMode;
   const sound = useLabSound(
     lab.soundDefault,
     lab.musicMediaId ? `/api/v1/public/media/${lab.musicMediaId}` : null,
@@ -117,8 +109,12 @@ export function LabExperience({
   const [mouse, setMouse] = useState(false);
   const [orb, setOrb] = useState(false);
   const [nameReady, setNameReady] = useState(false);
-  const portrait = sections.some((s) => s.key === 'portrait') ? lab.portrait : undefined;
-  const { active, activeRole } = useLabScroll(root, sections, store, reduced || !tier);
+  const [drawer, setDrawer] = useState<{ kind: DrawerKind; label: string; trigger: HTMLElement } | null>(
+    null,
+  );
+  const portrait = hasFace ? lab.portrait : undefined;
+  const { active } = useLabScroll(root, sections, store, reduced || !tier);
+  const drift = useDrift(sections, active, store);
   const motion = entered && !reduced;
   useLabReveal(root, motion);
   useLabLanding();
@@ -143,6 +139,19 @@ export function LabExperience({
     },
     [sound, store],
   );
+  const { stop: stopDrift } = drift;
+  const openDrawer = useCallback(
+    (kind: DrawerKind, label: string, trigger: HTMLElement) => {
+      stopDrift();
+      labMoment('open', kind);
+      setDrawer({ kind, label, trigger });
+    },
+    [stopDrift],
+  );
+  const closeDrawer = useCallback(() => {
+    drawer?.trigger.focus({ preventScroll: true });
+    setDrawer(null);
+  }, [drawer]);
   useEffect(labVisit, []);
   useEffect(() => {
     store.update({ cue: sound.cue, score: sound.score, muffle: sound.muffle });
@@ -213,6 +222,36 @@ export function LabExperience({
       : []),
   ];
   const gateReady = detected && (stalled || steps.every((step) => step.done));
+  const chapterContent = (chapter: Chapter) => {
+    if (chapter.scene === 'name')
+      return (
+        <NameChapter
+          name={name}
+          line={chapter.line}
+          scrollHint={chapters.length > 1 ? lab.copy.scrollHint || null : null}
+        />
+      );
+    if (chapter.scene === 'face')
+      return (
+        <FaceChapter
+          chapter={chapter}
+          portrait={lab.portrait}
+          staticMode={staticMode}
+          orb={orb}
+          reduced={reduced}
+          store={store}
+          name={name}
+          footerLine={lab.copy.footerLine}
+          mainSiteLink={lab.mainSiteLink}
+          onOpen={openDrawer}
+        />
+      );
+    return (
+      <StoryChapter chapter={chapter} onOpen={openDrawer}>
+        {chapter.scene === 'contact' && <ContactDetails contact={contact} resume={resume} />}
+      </StoryChapter>
+    );
+  };
   return (
     <div
       className={`lab ${fonts}`}
@@ -239,6 +278,7 @@ export function LabExperience({
         </style>
       </noscript>
       <div className="lab-stars" aria-hidden="true" />
+      <div className="lab-blueprint" aria-hidden="true" />
       {tier && (
         <CanvasBoundary onFailure={onFailure}>
           <LabCanvas
@@ -248,10 +288,8 @@ export function LabExperience({
             accent={lab.accent}
             secondary={lab.accentSecondary}
             portrait={portrait}
-            experience={hasExperience}
-            work={sections.some((s) => s.key === 'work')}
-            roleCount={hasExperience ? roles.length : 0}
-            constellation={sections.some((s) => s.key === 'skills') ? constellation : undefined}
+            chapters={sections}
+            context={context}
             onReady={onReady}
             onFailure={onFailure}
             onOrb={onOrb}
@@ -265,64 +303,38 @@ export function LabExperience({
       <div inert={!entered}>
         <LabChrome
           initials={initials}
-          sections={sections}
+          chapters={sections}
           store={store}
           active={active}
           sound={sound}
+          drift={drift}
           motion={motion}
         />
         <main id="lab-content" tabIndex={-1}>
-          {sections.map(({ key, title }, i) => (
+          {chapters.map((chapter) => (
             <section
               className="lab-section"
-              key={key}
-              id={`lab-${key}`}
-              data-lab-section={key}
-              aria-label={title}
+              key={chapter.id}
+              id={`lab-${chapter.id}`}
+              data-lab-section={chapter.id}
+              data-scene={chapter.scene}
+              aria-label={chapter.label}
               tabIndex={-1}
             >
-              <div className="lab-hold">
-                {key === 'hero' ? (
-                  <Hero name={name} role={role} copy={lab.copy} hasNext={i < sections.length - 1} />
-                ) : key === 'portrait' ? (
-                  <Portrait
-                    copy={lab.copy}
-                    portrait={lab.portrait}
-                    staticMode={staticMode}
-                    orb={orb}
-                    reduced={reduced}
-                    store={store}
-                    name={name}
-                    footerLine={lab.copy.footerLine}
-                    mainSiteLink={lab.mainSiteLink}
-                  />
-                ) : key === 'experience' ? (
-                  <Experience
-                    title={title}
-                    roles={roles}
-                    activeRole={activeRole}
-                    motion={!staticMode && !reduced}
-                  />
-                ) : key === 'skills' ? (
-                  <Skills title={title} model={constellation} store={store} staticMode={staticMode} />
-                ) : key === 'work' ? (
-                  <Work title={title} works={works} reduced={reduced || staticMode} store={store} />
-                ) : (
-                  <Contact
-                    title={title}
-                    text={lab.copy.contactText}
-                    name={name}
-                    contact={contact}
-                    resume={resume}
-                    form={contactForm}
-                    store={store}
-                  />
-                )}
-              </div>
+              <div className="lab-hold">{chapterContent(chapter)}</div>
             </section>
           ))}
         </main>
       </div>
+      {drawer && (
+        <StoryDrawer
+          kind={drawer.kind}
+          kicker={drawer.label}
+          content={drawers}
+          store={store}
+          onClose={closeDrawer}
+        />
+      )}
       {gate && <LabGate initials={initials} steps={steps} ready={gateReady} ask={ask} onEnter={enter} />}
       {mouse && !reduced && <Cursor />}
     </div>
