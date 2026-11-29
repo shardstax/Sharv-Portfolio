@@ -6,7 +6,10 @@ const nextConfig: NextConfig = {
   // Kept as real packages so the standalone image can also run scripts/owner.mjs.
   serverExternalPackages: ['postgres', 'bcryptjs'],
   // The link preview reads its font from disk, so the standalone build must carry it.
-  outputFileTracingIncludes: { '/lab/opengraph-image': ['./src/app/lab/fonts/space-grotesk-600.ttf'] },
+  outputFileTracingIncludes: {
+    '/opengraph-image': ['./src/app/lab/fonts/space-grotesk-600.ttf'],
+    '/lab/opengraph-image': ['./src/app/lab/fonts/space-grotesk-600.ttf'],
+  },
   async headers() {
     return [
       {
