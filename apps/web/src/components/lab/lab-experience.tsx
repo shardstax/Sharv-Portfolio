@@ -22,6 +22,7 @@ import { useLabSound } from './sound';
 import { contentSections, LabStore } from './lab-store';
 import { useLabMagnets } from './motion/use-lab-magnets';
 import { useLabHolds } from './motion/use-lab-holds';
+import { toTop, useLabLanding } from './motion/use-lab-landing';
 import { useLabTilt } from './motion/use-lab-tilt';
 import { useLabReveal } from './motion/use-lab-reveal';
 import { detectTier, type Tier } from './quality';
@@ -115,6 +116,7 @@ export function LabExperience({
   const { active, activeRole } = useLabScroll(root, sections, store, reduced || !tier);
   const motion = entered && !reduced;
   useLabReveal(root, motion);
+  useLabLanding();
   useLabHolds(root, sections);
   useLabMagnets(root, motion && mouse);
   useLabTilt(root, motion && mouse);
@@ -123,6 +125,8 @@ export function LabExperience({
     (withSound: boolean | null) => {
       if (withSound !== null) sound.choose(withSound);
       rememberVisit();
+      // Whatever the browser restored or a link asked for, the story starts at the name.
+      toTop();
       store.update({ booting: false });
       setEntered(true);
       store.invalidate?.();
