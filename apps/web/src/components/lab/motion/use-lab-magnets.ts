@@ -1,7 +1,7 @@
 import { useEffect, type RefObject } from 'react';
 import { clamp } from '../lab-store';
 
-const CONTROLS = '.lab-button, .lab-skip, .lab-bar :is(a, button), .lab-rail a, .lab-gallery button';
+const CONTROLS = '.lab-button, .lab-skip, .lab-bar :is(a, button), .lab-rail a';
 const MAX_OFFSET = 8;
 const STIFFNESS = 24;
 
@@ -50,14 +50,11 @@ export function useLabMagnets(root: RefObject<HTMLElement | null>, enabled: bool
       if (pointer && needsMeasure) {
         const { element, x, y } = pointer;
         const spring = springs.get(element) ?? { x: axis(), y: axis() };
-        const tile = element.closest('.lab-gallery') && element.parentElement;
-        const rect = (tile || element).getBoundingClientRect();
-        const width = tile ? element.offsetWidth : rect.width;
-        const height = tile ? element.offsetHeight : rect.height;
-        const left = rect.left - (tile ? 0 : spring.x.offset);
-        const top = rect.top - (tile ? 0 : spring.y.offset);
-        spring.x.target = clamp(((x - left) / Math.max(1, width)) * 2 - 1, -1, 1) * MAX_OFFSET;
-        spring.y.target = clamp(((y - top) / Math.max(1, height)) * 2 - 1, -1, 1) * MAX_OFFSET;
+        const { left, top, width, height } = element.getBoundingClientRect();
+        spring.x.target =
+          clamp(((x - left + spring.x.offset) / Math.max(1, width)) * 2 - 1, -1, 1) * MAX_OFFSET;
+        spring.y.target =
+          clamp(((y - top + spring.y.offset) / Math.max(1, height)) * 2 - 1, -1, 1) * MAX_OFFSET;
         springs.set(element, spring);
       }
       needsMeasure = false;

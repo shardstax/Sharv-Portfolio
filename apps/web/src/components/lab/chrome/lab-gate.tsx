@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { GateInstrument } from './gate-instrument';
 import type { LabSettings } from '@/server/validation';
 
 const flag = 'lab-boot-seen';
@@ -24,11 +25,6 @@ export function rememberVisit() {
 
 export type GateStep = { label: string; done: boolean };
 
-/**
- * The way in. While the Lab prepares (fonts, the name in particles, the portrait, the first
- * frame) it shows honest progress; once everything is ready it offers to enter with or without
- * sound, or steps aside on its own for returning visitors.
- */
 export function LabGate({
   initials,
   steps,
@@ -44,28 +40,34 @@ export function LabGate({
 }) {
   const primary = useRef<HTMLButtonElement>(null);
   const [leaving, setLeaving] = useState(false);
+  const entered = useRef(false);
+  const [full, setFull] = useState(false);
+  const onFull = useCallback(() => setFull(true), []);
   const done = steps.filter((step) => step.done).length;
   const progress = ready ? 1 : done / Math.max(1, steps.length);
   const current = steps.find((step) => !step.done)?.label ?? 'Ready';
 
-  const enter = (withSound: boolean | null) => {
-    if (leaving) return;
-    setLeaving(true);
-    onEnter(withSound);
-  };
+  const status = ready ? (ask ? 'Ready when you are' : 'Entering') : current;
+
+  const enter = useCallback(
+    (withSound: boolean | null) => {
+      if (entered.current) return;
+      entered.current = true;
+      setLeaving(true);
+      onEnter(withSound);
+    },
+    [onEnter],
+  );
 
   useEffect(() => {
-    if (!ready) return;
-    if (ask) {
-      primary.current?.focus({ preventScroll: true });
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      setLeaving(true);
-      onEnter(null);
-    }, 350);
+    if (ready && ask) primary.current?.focus({ preventScroll: true });
+  }, [ready, ask]);
+
+  useEffect(() => {
+    if (!ready || ask || !full) return;
+    const timer = window.setTimeout(() => enter(null), 350);
     return () => clearTimeout(timer);
-  }, [ready, ask, onEnter]);
+  }, [ready, ask, full, enter]);
 
   return (
     <div
@@ -77,23 +79,18 @@ export function LabGate({
       data-leaving={leaving || undefined}
       data-lenis-prevent
     >
+      <GateInstrument
+        initials={initials}
+        progress={progress}
+        ready={ready}
+        leaving={leaving}
+        onFull={onFull}
+      />
       <div className="lab-gate-core">
-        <p className="lab-gate-mark" aria-hidden="true">
-          {initials}
-        </p>
-        <div
-          className="lab-gate-meter"
-          role="progressbar"
-          aria-label="Loading the Lab"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(progress * 100)}
-        >
-          <i style={{ transform: `scaleX(${progress})` }} />
-        </div>
         <p className="lab-gate-status" aria-live="polite">
-          <span>{String(Math.round(progress * 100)).padStart(3, '0')}</span>
-          {ready ? (ask ? 'Ready when you are' : 'Entering') : current}
+          <span key={status} style={{ '--gate-characters': status.length } as CSSProperties}>
+            {status}
+          </span>
         </p>
         {ready && ask && (
           <div className="lab-gate-choices">

@@ -190,9 +190,6 @@ route('POST', 'admin/lab/publish', 'owner', async ({ request, owner }) =>
 route('POST', 'admin/lab/depth-map', 'owner', async ({ request, owner }) =>
   json(await ai.createDepthMap(await body(request), owner().email), 201),
 );
-route('POST', 'admin/lab/beyond-image', 'owner', async ({ request, owner }) =>
-  json(await lab.createBeyondImage(await body(request), owner().email), 201),
-);
 
 // ---------------------------------------------------------------- studio: projects & blueprints
 route('GET', 'admin/projects', 'owner', async ({ url }) =>

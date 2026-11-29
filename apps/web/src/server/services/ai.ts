@@ -734,7 +734,7 @@ export async function createDepthMap(body: unknown, email: string) {
   });
 }
 
-export async function editPortrait({
+async function editPortrait({
   mediaId,
   prompt,
   filename,

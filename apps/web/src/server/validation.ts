@@ -320,28 +320,14 @@ function validOrigin(value: string) {
   }
 }
 
-const LAB_SECTION_KEYS = [
-  'boot',
-  'hero',
-  'portrait',
-  'experience',
-  'skills',
-  'work',
-  'beyond',
-  'contact',
-] as const;
+const LAB_SECTION_KEYS = ['boot', 'hero', 'experience', 'skills', 'work', 'contact', 'portrait'] as const;
 const labText = (max: number) => z.string().max(max).default('');
 
 export const labSchema = z
   .object({
     enabled: z.boolean().default(true),
     mainSiteLink: z.boolean().default(true),
-    sections: z
-      .array(z.object({ key: z.enum(LAB_SECTION_KEYS), enabled: z.boolean(), order: z.number().int() }))
-      .length(LAB_SECTION_KEYS.length)
-      .default(() =>
-        LAB_SECTION_KEYS.map((key, index) => ({ key, enabled: key !== 'beyond', order: index * 10 })),
-      ),
+    sections: z.array(z.object({ key: z.string(), enabled: z.boolean() })).default([]),
     bootMode: z.enum(['first-visit', 'every-visit', 'off']).default('first-visit'),
     soundDefault: z.boolean().default(false),
     /** An uploaded MP3 or M4A that plays once a visitor enters with sound. */
@@ -360,7 +346,6 @@ export const labSchema = z
         experienceTitle: labText(80),
         skillsTitle: labText(80),
         workTitle: labText(80),
-        beyondTitle: labText(80),
         contactTitle: labText(120),
         contactText: labText(300),
         footerLine: labText(120),
@@ -375,17 +360,11 @@ export const labSchema = z
       })
       .prefault({ frontMediaId: null, angleMediaId: null, depthMediaId: null }),
     projects: z.array(z.string().max(100).regex(SLUG, 'Use a valid project slug')).max(24).default([]),
-    beyond: z
-      .array(z.object({ mediaId: requiredUuid, caption: labText(160) }))
-      .max(12)
-      .default([]),
   })
   .superRefine((lab, ctx) => {
-    const keys = lab.sections.map((section) => section.key);
     if (
-      new Set(keys).size !== keys.length ||
-      !lab.sections.some((section) => section.key === 'hero' && section.enabled) ||
-      !lab.sections.some((section) => section.key === 'contact' && section.enabled)
+      LAB_SECTION_KEYS.some((key) => lab.sections.filter((section) => section.key === key).length > 1) ||
+      lab.sections.some(({ key, enabled }) => (key === 'hero' || key === 'contact') && !enabled)
     ) {
       ctx.addIssue({
         code: 'custom',
@@ -405,15 +384,16 @@ export const labSchema = z
         path: ['copy', 'principleHighlight'],
         message: 'Use a phrase from the principle',
       });
+  })
+  .transform((lab) => {
+    const enabled = new Map(lab.sections.map((section) => [section.key, section.enabled]));
+    return {
+      ...lab,
+      sections: LAB_SECTION_KEYS.map((key) => ({ key, enabled: enabled.get(key) ?? true })),
+    };
   });
 
 export const labDepthMapSchema = z.object({ mediaId: requiredUuid });
-
-export const labBeyondImageSchema = z.object({
-  mediaId: requiredUuid,
-  scene: z.enum(['desk', 'whiteboard', 'walk', 'coffee', 'trek', 'music']),
-  caption: labText(160),
-});
 
 export const loginSchema = z.object({
   email: requiredText(254, { email: true }),
@@ -424,7 +404,6 @@ export type ProfileData = z.infer<typeof profileSchema>;
 export type ProjectData = z.infer<typeof projectSchema>;
 export type SiteConfigData = z.infer<typeof siteConfigSchema>;
 export type LabSettings = z.infer<typeof labSchema>;
-export type LabBeyondScene = z.infer<typeof labBeyondImageSchema>['scene'];
 
 export const SECTION_SCHEMAS = {
   experience: experienceSchema,

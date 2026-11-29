@@ -1,87 +1,24 @@
-import { coverflowPose, type LabWork } from '../work';
+import { orbitAngle, type LabWork } from '../work';
 import { WorkCover } from './work-cover';
 
-export function animateWorkCards(
-  cards: HTMLElement[],
-  titles: HTMLElement[],
-  select: (index: number) => void,
-) {
-  let target = 0;
-  let spread = 0;
-  const shown = cards.map(() => 0);
-  let frame = 0;
-  let last = 0;
-  let tiltX = 0,
-    tiltY = 0,
-    aimX = 0,
-    aimY = 0;
-
-  const tick = (now: number) => {
-    frame = 0;
-    const dt = Math.min(0.08, last ? (now - last) / 1000 : 1 / 60);
-    last = now;
-    const damp = (current: number, goal: number, rate: number) =>
-      Math.abs(current - goal) < 0.001 ? goal : goal + (current - goal) * Math.exp(-rate * dt);
-    tiltX = damp(tiltX, aimX, 14);
-    tiltY = damp(tiltY, aimY, 14);
-    let moving = tiltX !== aimX || tiltY !== aimY;
-    let nearest = 0,
-      closest = Infinity;
-    cards.forEach((card, i) => {
-      const previous = shown[i];
-      shown[i] = damp(previous, target, 15 - 2 * Math.min(2, Math.abs(i - target)));
-      moving ||= shown[i] !== target;
-      const offset = i - shown[i];
-      const distance = Math.abs(offset);
-      if (distance < closest) {
-        closest = distance;
-        nearest = i;
-      }
-      const pose = coverflowPose(offset);
-      const hidden = pose.opacity === 0;
-      if (hidden && card.style.visibility === 'hidden') return;
-      card.style.visibility = hidden ? 'hidden' : '';
-      card.style.zIndex = String(Math.round(100 * pose.opacity));
-      card.style.opacity = String(pose.opacity);
-      const influence = Math.max(0, 1 - distance);
-      card.style.transform = `translate(-50%, -50%) translate3d(${pose.x * spread}px, ${Math.min(2, distance) * 14}px, ${pose.depth}px) rotateY(${pose.angle + tiltX * influence}deg) rotateX(${tiltY * influence}deg) scale(${pose.scale})`;
-      card.style.filter =
-        distance < 0.01 ? '' : `blur(${pose.blur}px) brightness(${0.64 + 0.36 * influence})`;
-      const title = titles[i];
-      title.style.opacity = String(influence);
-      title.style.transform = `translateX(${offset * 10}%)`;
-      title.style.clipPath = `inset(0 ${offset < 0 ? (1 - influence) * 100 : 0}% 0 ${offset > 0 ? (1 - influence) * 100 : 0}%)`;
-    });
-    select(nearest);
-    if (moving) schedule();
-    else last = 0;
-  };
-  const schedule = () => {
-    if (!frame) frame = requestAnimationFrame(tick);
-  };
-
-  return {
-    layout(width: number, cardWidth: number, position: number) {
-      spread = (width * 0.47 - cardWidth * 0.39) * Math.SQRT2;
-      shown.fill(position);
-      target = position;
-      schedule();
-    },
-    move(position: number) {
-      target = position;
-      schedule();
-    },
-    tilt(x: number, y: number) {
-      aimX = x;
-      aimY = y;
-      schedule();
-    },
-    dispose() {
-      cancelAnimationFrame(frame);
-      cards.forEach((card) => card.removeAttribute('style'));
-      titles.forEach((title) => title.removeAttribute('style'));
-    },
-  };
+/** The orbit is viewed from above. Its near edge sits at the card plane (z = 0). */
+export function paintOrbit(cards: HTMLElement[], position: number, width: number, cardWidth: number) {
+  const depth = Math.min(width * 0.32, 380);
+  const radius = width * 0.47 * (1 + depth / 1200) - cardWidth * 0.57;
+  cards.forEach((card, slot) => {
+    const angle = orbitAngle(slot - position, cards.length);
+    const x = Math.sin(angle);
+    const z = Math.cos(angle) - 1;
+    const distance = -z / 2;
+    card.style.transform = `translate(-50%, -50%) translate3d(${x * radius}px, ${z * 10}svh, ${z * depth}px) rotateY(${-x * 25}deg) scale(${1 - distance * 0.23})`;
+    card.style.filter = distance < 0.001 ? '' : `brightness(${1 - distance * 1.1}) blur(${distance * 3.2}px)`;
+    // Only the front card and its near neighbours show; the far side of the orbit stays dark so
+    // the stage never turns into a pile of overlapping cards.
+    const fade = Math.min(1, Math.max(0, (distance - 0.38) / 0.24));
+    card.style.opacity = String(1 - fade);
+    card.style.visibility = fade === 1 ? 'hidden' : '';
+    card.style.zIndex = String(Math.round(1000 * (1 - distance)));
+  });
 }
 
 export function WorkLinks({ work, focusable = true }: { work: LabWork; focusable?: boolean }) {
@@ -110,25 +47,28 @@ export function WorkCard({
   index,
   count,
   front,
+  copy,
   onOpen,
 }: {
   work: LabWork;
   index: number;
   count: number;
   front: boolean;
-  onOpen: (index: number, card: HTMLElement) => void;
+  copy: boolean;
+  onOpen: (card: HTMLElement) => void;
 }) {
   return (
     <article
       className="lab-work-card"
       data-lab-card={index}
       data-front={front || undefined}
+      data-copy={copy || undefined}
       aria-roledescription="slide"
       aria-label={`${index + 1} of ${count}: ${work.title}`}
       aria-hidden={!front || undefined}
       onClick={(event) => {
-        if (event.target instanceof Element && !event.target.closest('a, button'))
-          onOpen(index, event.currentTarget);
+        if (!front || (event.target instanceof Element && !event.target.closest('a, button')))
+          onOpen(event.currentTarget);
       }}
     >
       <WorkCover work={work} />
@@ -138,7 +78,7 @@ export function WorkCard({
             type="button"
             aria-haspopup="dialog"
             tabIndex={front ? undefined : -1}
-            onClick={(event) => onOpen(index, event.currentTarget.closest('article') as HTMLElement)}
+            onClick={(event) => onOpen(event.currentTarget.closest('article') as HTMLElement)}
           >
             {work.title}
           </button>

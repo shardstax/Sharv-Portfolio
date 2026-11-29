@@ -1,17 +1,18 @@
 'use client';
 
-import Link from 'next/link';
+import { useState } from 'react';
 import type { ContactLinks } from '@/lib/types';
 import { useContactForm, type ContactField } from '@/components/site/use-contact-form';
+import type { LabStore } from '../lab-store';
 
-function LabContactForm({ firstName }: { firstName: string }) {
+function LabContactForm({ firstName, store }: { firstName: string; store: LabStore }) {
   const { state, errors, problem, submit, reset } = useContactForm();
 
   if (state === 'sent')
     return (
-      <div className="lab-form lab-form-done" role="status">
+      <div className="lab-panel lab-form lab-form-done" role="status">
         <p>
-          <strong>Message sent.</strong> Thanks! {firstName} usually replies within a day or two.
+          <strong>Message sent.</strong> Thanks for reaching out to {firstName}.
         </p>
         <button type="button" className="lab-text-button" onClick={reset}>
           Send another
@@ -33,7 +34,16 @@ function LabContactForm({ firstName }: { firstName: string }) {
     );
 
   return (
-    <form className="lab-form" onSubmit={submit} noValidate data-lab-contact-form>
+    <form
+      className="lab-panel lab-form"
+      onSubmit={submit}
+      onInput={() => {
+        if (performance.now() - store.signalAt >= 50) store.signal();
+      }}
+      noValidate
+      data-lab-contact-form
+    >
+      <p className="lab-label">Contact form</p>
       <div className="lab-form-row">
         <label htmlFor="lab-contact-name">
           <span>Name</span>
@@ -76,84 +86,125 @@ function LabContactForm({ firstName }: { firstName: string }) {
           {problem}
         </p>
       )}
-      <button type="submit" className="lab-button lab-button-primary" disabled={state === 'sending'}>
-        {state === 'sending' ? 'Sending…' : 'Send message'}
+      <button type="submit" className="lab-send" disabled={state === 'sending'}>
+        {state === 'sending' ? 'Sending…' : 'Send message'} <span aria-hidden="true">↗</span>
       </button>
     </form>
+  );
+}
+
+function ContactLink({
+  label,
+  address,
+  href,
+  external = false,
+}: {
+  label: string;
+  address: string;
+  href: string;
+  external?: boolean;
+}) {
+  return (
+    <a
+      className="lab-contact-link"
+      href={href}
+      target={external ? '_blank' : undefined}
+      rel={external ? 'noreferrer' : undefined}
+    >
+      <span className="lab-contact-link-label">{label}</span>
+      <span className="lab-contact-address">{address}</span>
+      <span className="lab-contact-arrow" aria-hidden="true">
+        ↗
+      </span>
+    </a>
+  );
+}
+
+function EmailRow({ email }: { email: string }) {
+  const [status, setStatus] = useState('');
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(email);
+      setStatus('Email address copied');
+    } catch {
+      setStatus('Could not copy email address');
+    }
+  }
+  return (
+    <li data-reveal>
+      <ContactLink label="Email" address={email} href={`mailto:${email}`} />
+      <button
+        className="lab-text-button lab-copy-email"
+        type="button"
+        onClick={copy}
+        aria-label="Copy email address"
+      >
+        {status === 'Email address copied' ? 'Copied' : 'Copy'}
+      </button>
+      <span className="lab-sr" role="status">
+        {status}
+      </span>
+    </li>
   );
 }
 
 export function Contact({
   title,
   text,
-  footerLine,
   name,
   contact,
   resume,
   form,
+  store,
 }: {
   title: string;
   text: string | null;
-  footerLine: string | null;
   name: string;
   contact: ContactLinks;
   resume: boolean;
   form: boolean;
+  store: LabStore;
 }) {
   return (
-    <div className="lab-contact" data-form={form} data-reveal-group>
-      <div className="lab-contact-heading" data-reveal="line">
-        <h2 className="lab-contact-title lab-reveal-line" data-lab-contact-title>
-          {title}
-        </h2>
-      </div>
-      <div className="lab-contact-grid">
+    <div className="lab-contact">
+      <div className="lab-contact-grid" data-form={form} data-reveal-group>
         <div className="lab-contact-reach">
+          <p className="lab-label" data-reveal>
+            Contact
+          </p>
+          <h2 className="lab-section-title" data-reveal="line" data-lab-contact-title>
+            <span className="lab-reveal-line">{title}</span>
+          </h2>
           {text && (
             <p className="lab-contact-text" data-reveal>
               {text}
             </p>
           )}
           <ul className="lab-contact-links">
-            {contact.email && (
-              <li data-reveal>
-                <a className="lab-button lab-button-primary" href={`mailto:${contact.email}`}>
-                  Email <span aria-hidden="true">↗</span>
-                </a>
-              </li>
-            )}
+            {contact.email && <EmailRow key={contact.email} email={contact.email} />}
             {contact.socials.map((social) => (
               <li key={social.url} data-reveal>
-                <a className="lab-button" href={social.url} target="_blank" rel="noreferrer">
-                  {social.label} <span aria-hidden="true">↗</span>
-                </a>
+                <ContactLink
+                  label={social.label}
+                  address={social.url.replace(/^https?:\/\/(?:www\.)?/i, '').replace(/[?#].*|\/$/g, '')}
+                  href={social.url}
+                  external
+                />
               </li>
             ))}
             {resume && (
               <li data-reveal>
-                <a className="lab-button" href="/resume" target="_blank" rel="noreferrer">
-                  Resume <span aria-hidden="true">↗</span>
-                </a>
+                <ContactLink label="Resume" address="Open PDF" href="/resume" external />
               </li>
             )}
           </ul>
-          <Link className="lab-back" href="/" data-reveal>
-            <span aria-hidden="true">←</span> Back to main site
-          </Link>
         </div>
         {form && (
           <div data-reveal>
-            <LabContactForm firstName={name.split(' ')[0]} />
+            <LabContactForm firstName={name.trim().split(/\s+/)[0]} store={store} />
           </div>
         )}
       </div>
-      <span className="lab-beacon" aria-hidden="true" />
-      <footer className="lab-footer" data-reveal>
-        <p>{footerLine}</p>
-        <p>
-          © {new Date().getFullYear()} {name}
-        </p>
-      </footer>
     </div>
   );
 }

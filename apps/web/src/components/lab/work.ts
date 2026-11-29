@@ -29,36 +29,28 @@ export function workCards(projects: ProjectSummary[]): LabWork[] {
   });
 }
 
-export const boundPosition = (value: number, count: number) => Math.max(0, Math.min(value, count - 1));
-
-// Half a viewport at either end lets the first and last projects settle in view.
-export const scrollPosition = (distance: number, viewport: number, count: number) =>
-  boundPosition(distance / Math.max(1, viewport) - 0.5, count);
-
-export const projectScroll = (position: number, viewport: number, count: number) =>
-  (boundPosition(position, count) + 0.5) * viewport;
-
-export function elasticPosition(value: number, count: number) {
-  const edge = boundPosition(value, count);
-  const excess = value - edge;
-  return edge + excess / (1 + 4 * Math.abs(excess));
+export function wrap(value: number, period: number) {
+  return ((value % period) + period) % period;
 }
 
-export function releasePosition(value: number, speed: number, count: number) {
-  return boundPosition(Math.round(value + Math.max(-1.5, Math.min(1.5, speed * 0.18))), count);
+/** The occurrence of this slot closest to the unwrapped playhead. */
+export function nearestTurn(slot: number, position: number, period: number) {
+  return slot + Math.round((position - slot) / period) * period;
 }
 
-export function coverflowPose(offset: number) {
-  const distance = Math.abs(offset);
-  const arc = Math.atan(offset);
-  return {
-    x: Math.sin(arc),
-    angle: -arc * 32,
-    depth: (Math.cos(arc) - 1) * 520,
-    scale: 1 - 0.14 * Math.min(1.6, distance),
-    opacity: Math.max(0, 1 - 0.5 * distance),
-    blur: Math.min(3, distance * 1.2),
-  };
+export const orbitSize = (count: number) => (count ? count * Math.max(1, Math.ceil(7 / count)) : 0);
+
+export function orbitAngle(position: number, slots: number) {
+  return position * ((2 * Math.PI) / slots);
+}
+
+export function releasePosition(position: number, speed: number) {
+  return Math.round(position + Math.max(-2, Math.min(2, speed * 0.18)));
+}
+
+export function glide(t: number) {
+  if (t <= 0 || t >= 1) return t <= 0 ? 0 : 1;
+  return t < 0.5 ? 2 ** (20 * t - 11) : 1 - 2 ** (9 - 20 * t);
 }
 
 /** A stable pseudo-random generator seeded by a string, for per-project cover art. */

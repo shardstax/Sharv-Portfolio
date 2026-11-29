@@ -1,133 +1,82 @@
-/* The finale: a title that light flows around, ways to reach out, and the footer. */
-.lab #lab-contact {
-  min-height: 100svh;
-}
 .lab .lab-contact {
-  position: relative;
+  --lab-contact-top: clamp(96px, 13svh, 160px);
   min-height: 100svh;
-  padding: clamp(110px, 18svh, 190px) var(--lab-content) 0;
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-}
-.lab .lab-contact-title {
-  max-width: 11ch;
-  font-size: clamp(56px, 9.4vw, 168px);
-  font-weight: 600;
-  line-height: 0.95;
-  letter-spacing: -0.06em;
-  background: linear-gradient(
-    100deg,
-    var(--lab-ice) 30%,
-    color-mix(in srgb, var(--lab-secondary) 70%, var(--lab-ice))
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  text-wrap: balance;
-}
-.lab[data-enhanced='true'] .lab-contact-title {
-  background: linear-gradient(
-    100deg,
-    rgba(232, 236, 255, 0.9) 30%,
-    color-mix(in srgb, var(--lab-secondary) 55%, rgba(232, 236, 255, 0.8))
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
+  padding: var(--lab-contact-top) var(--lab-content) 22svh;
 }
 .lab .lab-contact-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  gap: clamp(32px, 6vw, 110px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
-  margin-top: clamp(40px, 8svh, 90px);
+  gap: clamp(28px, 5vw, 86px);
 }
-.lab .lab-contact[data-form='false'] .lab-contact-grid {
-  grid-template-columns: minmax(0, 1fr);
+.lab .lab-contact-grid[data-form='false'] {
+  grid-template-columns: minmax(0, 640px);
+}
+.lab .lab-contact-reach .lab-section-title {
+  margin-top: 16px;
+  text-wrap: balance;
 }
 .lab .lab-contact-text {
-  max-width: 34ch;
-  font-size: clamp(19px, 1.7vw, 26px);
-  line-height: 1.45;
-  color: #c5cada;
+  max-width: 42ch;
+  margin-top: 16px;
+  font-size: clamp(16px, 1.35vw, 21px);
+  line-height: 1.5;
+  color: #b3b9cb;
 }
 .lab .lab-contact-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 30px 0 0;
+  margin: clamp(20px, 4svh, 38px) 0 0;
   padding: 0;
   list-style: none;
 }
-.lab .lab-button {
-  display: inline-flex;
+.lab .lab-contact-links > li {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1vw, 16px);
+  border-top: 1px solid var(--lab-line);
+}
+.lab .lab-contact-links > li:last-child {
+  border-bottom: 1px solid var(--lab-line);
+}
+.lab .lab-contact-link {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  grid-template-columns: minmax(64px, 0.42fr) minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 10px 18px;
-  border: 1px solid rgba(232, 236, 255, 0.18);
-  border-radius: 999px;
-  background: rgba(10, 12, 20, 0.72);
-  font:
-    500 12px var(--lab-mono),
-    monospace;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  text-decoration: none;
-  transition:
-    border-color 200ms,
-    background 200ms,
-    box-shadow 200ms;
+  padding-block: 8px;
+  overflow-wrap: anywhere;
 }
-.lab .lab-button:hover {
-  border-color: rgba(232, 236, 255, 0.42);
-  background: rgba(255, 255, 255, 0.06);
+.lab .lab-contact-address {
+  color: #b3b9cb;
+  font-size: clamp(13px, 1.12vw, 17px);
 }
-.lab .lab-button-primary {
-  border-color: transparent;
-  color: #07080d;
-  background: linear-gradient(
-    100deg,
-    var(--lab-ice),
-    color-mix(in srgb, var(--lab-secondary) 45%, var(--lab-ice))
-  );
-  box-shadow: 0 10px 40px -12px color-mix(in srgb, var(--lab-secondary) 60%, transparent);
-}
-.lab .lab-button-primary:hover {
-  background: linear-gradient(100deg, #fff, color-mix(in srgb, var(--lab-secondary) 35%, #fff));
-  box-shadow: 0 14px 50px -12px color-mix(in srgb, var(--lab-secondary) 80%, transparent);
-}
-.lab .lab-button:disabled {
-  opacity: 0.6;
-  cursor: progress;
-}
-.lab .lab-back {
-  display: inline-flex;
-  gap: 10px;
-  margin-top: 34px;
-  font:
-    500 12px var(--lab-mono),
-    monospace;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  text-decoration: none;
+.lab .lab-contact-arrow {
   color: var(--lab-muted);
-  transition: color 200ms;
 }
-.lab .lab-back:hover {
+.lab .lab-contact-link:is(:hover, :focus-visible) :is(.lab-contact-address, .lab-contact-arrow) {
   color: var(--lab-ice);
 }
-
-/* Contact form. */
+.lab
+  :is(.lab-contact-link-label, button.lab-text-button, button.lab-send, .lab-form label > span:first-child) {
+  font:
+    500 11px/1.45 var(--lab-mono),
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.lab button.lab-text-button {
+  padding: 6px 0;
+  color: var(--lab-secondary);
+}
+.lab button.lab-copy-email {
+  min-width: 7ch;
+}
 .lab .lab-form {
   display: grid;
-  gap: 16px;
-  padding: clamp(20px, 2.6vw, 34px);
-  border: 1px solid rgba(232, 236, 255, 0.12);
-  border-radius: 16px;
-  background:
-    linear-gradient(140deg, color-mix(in srgb, var(--lab-accent) 8%, transparent), transparent 50%),
-    rgba(10, 12, 20, 0.86);
-  box-shadow: inset 0 1px 0 rgba(232, 236, 255, 0.06);
+  gap: clamp(12px, 2svh, 20px);
+  padding: clamp(18px, 2.6vw, 36px);
 }
 .lab .lab-form-row {
   display: grid;
@@ -136,59 +85,46 @@
 }
 .lab .lab-form label {
   display: grid;
-  gap: 7px;
   min-width: 0;
+  gap: 3px;
 }
-.lab .lab-form label > span {
-  font:
-    500 11px var(--lab-mono),
-    monospace;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--lab-muted);
+.lab .lab-form label > span:first-child {
+  color: #b8bed4;
 }
 .lab .lab-form em {
+  color: var(--lab-muted);
   font-style: normal;
   text-transform: none;
-  letter-spacing: 0.02em;
-  opacity: 0.7;
+  letter-spacing: 0;
 }
 .lab .lab-form :is(input, textarea) {
   width: 100%;
-  padding: 12px 14px;
-  border: 1px solid rgba(232, 236, 255, 0.14);
-  border-radius: 10px;
-  background: rgba(3, 4, 8, 0.55);
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px solid rgba(232, 236, 255, 0.22);
+  border-radius: 0;
+  background: transparent;
   color: var(--lab-ice);
   font:
     400 16px/1.5 var(--lab-display),
     sans-serif;
-  transition:
-    border-color 200ms,
-    box-shadow 200ms;
 }
 .lab .lab-form textarea {
+  min-height: 4.2em;
   resize: vertical;
-  min-height: 112px;
-}
-.lab .lab-form :is(input, textarea)::placeholder {
-  color: rgba(232, 236, 255, 0.32);
 }
 .lab .lab-form :is(input, textarea):focus {
-  outline: none;
-  border-color: color-mix(in srgb, var(--lab-secondary) 70%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lab-secondary) 18%, transparent);
+  border-color: var(--lab-secondary);
 }
-.lab .lab-form [aria-invalid='true'] {
+.lab .lab-form :is(input, textarea)[aria-invalid='true'] {
   border-color: #ff8a9a;
 }
-.lab .lab-field-error,
-.lab .lab-form-problem {
+.lab .lab-form :is(input, textarea)::placeholder {
+  color: var(--lab-muted);
+}
+.lab :is(.lab-field-error, .lab-form-problem) {
   color: #ffb3bd;
   font-size: 13px;
-}
-.lab .lab-form .lab-button {
-  justify-self: start;
 }
 .lab .lab-form-trap {
   position: absolute;
@@ -197,71 +133,50 @@
   height: 1px;
   overflow: hidden;
 }
+.lab button.lab-send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  justify-self: start;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 4px;
+  background: var(--lab-ice);
+  color: var(--lab-bg);
+}
+.lab button.lab-send:not(:disabled):hover {
+  background: white;
+}
+.lab button.lab-send:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
 .lab .lab-form-done {
-  align-content: start;
-  gap: 12px;
   line-height: 1.55;
 }
-.lab .lab-text-button {
+.lab .lab-form-done .lab-text-button {
   justify-self: start;
-  padding: 0;
-  font:
-    500 12px var(--lab-mono),
-    monospace;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--lab-secondary);
-}
-
-/* Where the light gathers, and the footer under it. */
-.lab .lab-beacon {
-  justify-self: center;
-  width: 7px;
-  height: 7px;
-  margin: clamp(48px, 10svh, 110px) 0 28px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow:
-    0 0 12px 3px color-mix(in srgb, var(--lab-secondary) 80%, transparent),
-    0 0 50px 14px color-mix(in srgb, var(--lab-accent) 45%, transparent);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .lab .lab-beacon {
-    animation: lab-beacon 2.8s ease-in-out infinite;
+  .lab .lab-contact-arrow {
+    transition:
+      translate 260ms var(--lab-ease-out),
+      color 200ms;
   }
-  @keyframes lab-beacon {
-    50% {
-      transform: scale(1.5);
-      box-shadow:
-        0 0 18px 5px color-mix(in srgb, var(--lab-secondary) 90%, transparent),
-        0 0 80px 26px color-mix(in srgb, var(--lab-accent) 35%, transparent);
-    }
+  .lab .lab-contact-link:is(:hover, :focus-visible) .lab-contact-arrow {
+    translate: 3px -2px;
   }
 }
-.lab .lab-footer {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 22px 0 28px;
-  border-top: 1px solid var(--lab-line);
-  font:
-    500 11px var(--lab-mono),
-    monospace;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--lab-muted);
-}
-
 @media (max-width: 720px) {
-  .lab .lab-contact {
-    padding-inline: 24px;
-  }
   .lab .lab-contact-grid,
-  .lab .lab-form-row {
+  .lab .lab-contact-grid[data-form='false'] {
     grid-template-columns: minmax(0, 1fr);
   }
-  .lab .lab-footer {
-    flex-direction: column;
-    gap: 8px;
+  .lab[data-enhanced='true'] .lab-contact-grid[data-form='true'] {
+    gap: 22svh;
+  }
+  .lab[data-enhanced='true'] .lab-contact-reach {
+    min-height: calc(78svh - var(--lab-contact-top));
   }
 }

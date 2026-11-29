@@ -28,7 +28,6 @@ import { Portrait } from './sections/portrait';
 import { Experience } from './sections/experience';
 import { Skills } from './sections/skills';
 import { Work } from './sections/work';
-import { Beyond } from './sections/beyond';
 import { Contact } from './sections/contact';
 import { useLabPointer, useLabScroll } from './use-lab-scroll';
 import type { LabWork } from './work';
@@ -77,11 +76,8 @@ export function LabExperience({
 }) {
   const root = useRef<HTMLDivElement>(null);
   const [store] = useState(() => new LabStore());
-  // Beyond code only appears once it has something to show.
-  const sections = useMemo(
-    () => contentSections(lab).filter((s) => s.key !== 'beyond' || lab.beyond.length > 0),
-    [lab],
-  );
+  const sections = useMemo(() => contentSections(lab), [lab]);
+  const hasExperience = sections.some((section) => section.key === 'experience');
   const roles = useMemo(() => journeyRoles(experience, skills), [experience, skills]);
   const constellation = useMemo(() => buildConstellation(skills, projects), [skills, projects]);
   const initials = name
@@ -213,9 +209,10 @@ export function LabExperience({
             accent={lab.accent}
             secondary={lab.accentSecondary}
             portrait={portrait}
-            roleCount={sections.some((s) => s.key === 'experience') ? roles.length : 0}
+            experience={hasExperience}
+            work={sections.some((s) => s.key === 'work')}
+            roleCount={hasExperience ? roles.length : 0}
             constellation={sections.some((s) => s.key === 'skills') ? constellation : undefined}
-            contact={sections.some((s) => s.key === 'contact')}
             onReady={onReady}
             onFailure={onFailure}
             onOrb={onOrb}
@@ -253,6 +250,9 @@ export function LabExperience({
                   orb={orb}
                   reduced={reduced}
                   store={store}
+                  name={name}
+                  footerLine={lab.copy.footerLine}
+                  mainSiteLink={lab.mainSiteLink}
                 />
               ) : key === 'experience' ? (
                 <Experience
@@ -264,18 +264,16 @@ export function LabExperience({
               ) : key === 'skills' ? (
                 <Skills title={title} model={constellation} store={store} staticMode={staticMode} />
               ) : key === 'work' ? (
-                <Work title={title} works={works} reduced={reduced || staticMode} />
-              ) : key === 'beyond' ? (
-                <Beyond title={title} items={lab.beyond} motion={motion && !staticMode} />
+                <Work title={title} works={works} reduced={reduced || staticMode} store={store} />
               ) : (
                 <Contact
                   title={title}
                   text={lab.copy.contactText}
-                  footerLine={lab.copy.footerLine}
                   name={name}
                   contact={contact}
                   resume={resume}
                   form={contactForm}
+                  store={store}
                 />
               )}
             </section>

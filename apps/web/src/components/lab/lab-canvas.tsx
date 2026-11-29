@@ -7,12 +7,12 @@ import { BlendFunction, type ChromaticAberrationEffect } from 'postprocessing';
 import { HalfFloatType, UnsignedByteType, WebGLRenderTarget, type Object3D, type WebGLRenderer } from 'three';
 import { type LabStore } from './lab-store';
 import { quality } from './quality';
-import { IdentityParticles, type IdentityProps } from './scenes/identity-particles';
+import { JourneyParticles, type JourneyProps } from './scenes/journey-particles';
 import { LightRibbons } from './scenes/light-ribbons';
 import type { Constellation } from './constellation';
-import { ExperienceBeam } from './scenes/experience-beam';
+import { ExperiencePlanet } from './scenes/experience-planet';
+import { usePlanetOrbit } from './scenes/use-planet-orbit';
 import { SkillConstellation } from './scenes/skill-constellation';
-import { ContactFlow } from './scenes/contact-flow';
 
 /** The colour format the effect composer renders the scene into. */
 const sceneBufferType = (gl: WebGLRenderer) =>
@@ -49,7 +49,7 @@ function FrameEvents({
     // fold. ANGLE on Direct3D builds a program's pixel shader for each target format at its first
     // draw, which otherwise freezes the page for seconds the first time a section comes into
     // view. The target matches the format the effect composer renders the scene into.
-    if (!warmed.current && gl.info.render.frame > 0) {
+    if (!warmed.current && gl.info.render.frame > 0 && scene.getObjectByName('journey-particles')) {
       warmed.current = true;
       const hidden: Object3D[] = [];
       scene.traverse((object) => {
@@ -72,7 +72,6 @@ function FrameEvents({
       onReady();
     }
     if (!ready.current) invalidate();
-    if (!store.reduced && (store.sections.hero?.coverage || store.sections.portrait?.coverage)) invalidate();
   }, 2);
   return null;
 }
@@ -104,20 +103,43 @@ function Optics({ store }: { store: LabStore }) {
   );
 }
 
-export default function LabCanvas({
-  secondary,
-  onReady,
-  roleCount,
-  constellation,
-  contact,
-  ...props
-}: IdentityProps & {
+type SceneProps = JourneyProps & {
   secondary: string;
-  onReady: () => void;
   roleCount: number;
   constellation?: Constellation;
-  contact: boolean;
-}) {
+  experience: boolean;
+  work: boolean;
+};
+
+function Scenes({ secondary, roleCount, constellation, experience, work, ...props }: SceneProps) {
+  const { store } = props;
+  const orbit = usePlanetOrbit(store, roleCount, experience);
+  return (
+    <>
+      <LightRibbons store={store} primary={props.accent} secondary={secondary} />
+      <JourneyParticles {...props} secondary={secondary} orbit={orbit} work={work} />
+      {experience && (
+        <ExperiencePlanet
+          store={store}
+          orbit={orbit}
+          roleCount={roleCount}
+          primary={props.accent}
+          secondary={secondary}
+        />
+      )}
+      {!!constellation?.stars.length && (
+        <SkillConstellation
+          store={store}
+          model={constellation}
+          primary={props.accent}
+          secondary={secondary}
+        />
+      )}
+    </>
+  );
+}
+
+export default function LabCanvas({ onReady, ...props }: SceneProps & { onReady: () => void }) {
   const { store } = props;
   return (
     <div className="lab-canvas" aria-hidden="true">
@@ -130,20 +152,7 @@ export default function LabCanvas({
       >
         <color attach="background" args={['#05060a']} />
         <FrameEvents store={store} onReady={onReady} onFailure={props.onFailure} />
-        <LightRibbons store={store} primary={props.accent} secondary={secondary} />
-        <IdentityParticles {...props} />
-        {roleCount > 0 && (
-          <ExperienceBeam store={store} count={roleCount} primary={props.accent} secondary={secondary} />
-        )}
-        {!!constellation?.stars.length && (
-          <SkillConstellation
-            store={store}
-            model={constellation}
-            primary={props.accent}
-            secondary={secondary}
-          />
-        )}
-        {contact && <ContactFlow store={store} primary={props.accent} secondary={secondary} />}
+        <Scenes {...props} />
         <Optics store={store} />
       </Canvas>
     </div>

@@ -1,23 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import {
-  AdditiveBlending,
-  Color,
-  MathUtils,
-  Vector2,
-  Vector3,
-  type Points,
-  type ShaderMaterial,
-} from 'three';
+import { AdditiveBlending, MathUtils, type Points, type ShaderMaterial } from 'three';
 import type { LabSettings } from '@/server/validation';
 import { quality } from '../quality';
-import type { LabStore } from '../lab-store';
-import { identityVertex, identityFragment } from '../shaders/identity';
+import { SECTION_ORDER, type LabStore } from '../lab-store';
+import { journeyVertex, journeyFragment } from '../shaders/journey';
 import { sampleName, sampleOrb, samplePortrait } from './identity-samples';
 import { vertexIndex } from './vertex-index';
 import { PortraitStill } from './portrait-still';
+import { PortraitStatic } from './portrait-static';
+import { journeyShapes } from './journey-shapes';
+import { journeyUniforms, layoutJourney } from './journey-layout';
+import type { PlanetOrbit } from './use-planet-orbit';
 
-export type IdentityProps = {
+export type JourneyProps = {
   name: string;
   family: string;
   accent: string;
@@ -29,23 +25,27 @@ export type IdentityProps = {
   onPortraitReady?: () => void;
 };
 
-export function IdentityParticles({
+export function JourneyParticles({
   name,
   family,
   accent,
+  secondary,
   portrait,
   store,
+  work,
+  orbit,
   onFailure,
   onOrb,
   onNameReady,
   onPortraitReady,
-}: IdentityProps) {
-  const budget = quality[store.tier];
-  const count = portrait ? budget.portrait : budget.name;
+}: JourneyProps & { secondary: string; work: boolean; orbit: PlanetOrbit }) {
+  const budget = quality[store.tier],
+    count = budget.portrait;
   const [letters, setLetters] = useState<Awaited<ReturnType<typeof sampleName>>>();
   const [cloud, setCloud] = useState<ReturnType<typeof sampleOrb>>();
   const points = useRef<Points>(null);
   const enteredAt = useRef<number | null>(null);
+  const [electricity] = useState(() => new PortraitStatic());
   useEffect(() => {
     const abort = new AbortController();
     sampleName(name, family, count, abort.signal)
@@ -71,59 +71,39 @@ export function IdentityParticles({
     }
     return () => abort.abort();
   }, [name, family, portrait, count, onFailure, onOrb, onNameReady, onPortraitReady]);
+
   const indices = useMemo(() => vertexIndex(count), [count]);
+  const shapes = useMemo(() => journeyShapes(count), [count]);
   const uniforms = useMemo(
-    () => ({
-      uNameLayout: { value: new Vector3() },
-      uFaceLayout: { value: new Vector3() },
-      uAccent: { value: new Color(accent) },
-      uPointer: { value: new Vector2() },
-      uRotation: { value: new Vector2() },
-      uMorph: { value: 0 },
-      uTurn: { value: 0 },
-      uIntroSeconds: { value: 0 },
-      uScatter: { value: 0 },
-      uMotion: { value: 0 },
-      uTime: { value: 0 },
-      uDpr: { value: 1 },
-      uNameCount: { value: budget.name },
-      uOpacity: { value: 0 },
-      uDensity: { value: 1 },
-      uPhotoAspect: { value: 0 },
-      uPush: { value: 0 },
-    }),
-    [accent, budget],
+    () => journeyUniforms(accent, secondary, budget.name, orbit),
+    [accent, secondary, budget.name, orbit],
   );
+  const parameters = useMemo(() => ({ uniforms }), [uniforms]);
   const material = useRef<ShaderMaterial & { uniforms: typeof uniforms }>(null);
   useFrame(({ viewport, size, gl, clock, invalidate }, delta) => {
     if (store.booting) enteredAt.current = null;
     else enteredAt.current ??= clock.elapsedTime;
     if (!points.current || !material.current || !letters) return;
-    const { hero, portrait: face } = store.sections;
-    const a = hero?.coverage ?? 0,
-      b = face?.coverage ?? 0;
-    points.current.visible = !!(hero?.nearby || face?.nearby) && a + b > 0;
-    if (!points.current.visible) return;
+    const index = Math.floor(store.stage);
+    const from = store.stageKeys[index],
+      to = store.stageKeys[Math.ceil(store.stage)] ?? from;
     const u = material.current.uniforms;
-    const morph = cloud ? MathUtils.smoothstep(b / (a + b), 0, 1) : 0;
-    const { width: w, height: h } = viewport;
-    const mobile = size.width <= 720;
-    const gutter = mobile ? 16 / size.width : Math.max(0.084, (size.width - 1320) / (2 * size.width));
-    const nameWidth = Math.min(w * (1 - 2 * gutter), h * 0.21 * letters.aspect);
-    u.uNameLayout.value.set((-0.5 + gutter) * w + nameWidth / 2, h * 0.11, nameWidth);
-    const hasFace = cloud?.photo;
-    u.uPhotoAspect.value = cloud?.photo ? cloud.aspect : 0;
-    const faceWidth = mobile ? w * 0.78 : w * (hasFace ? 0.44 : 0.6);
-    // A slow push-in as the portrait section scrolls through, then a gentle pull back.
-    const zoom = !store.reduced
-      ? 0.9 + 0.16 * Math.sin(Math.PI * MathUtils.clamp(face?.progress ?? 0.5, 0, 1))
-      : 1;
-    const faceHeight = Math.min(h * (mobile ? 0.38 : 0.68), faceWidth / (cloud?.aspect ?? 1)) * zoom;
-    const nameDensity = (((nameWidth / w) * size.width) / 1150) * Math.sqrt(24000 / budget.name);
-    const faceDensity = (((faceHeight / h) * size.height) / 580) * Math.sqrt(90000 / budget.portrait);
-    u.uDensity.value = MathUtils.clamp(MathUtils.lerp(nameDensity, faceDensity, morph), 0.52, 1.8);
-    u.uFaceLayout.value.set(mobile || !hasFace ? 0 : -w * 0.22, mobile ? h * 0.18 : 0, faceHeight);
+    points.current.visible = !!from && !!(store.sections[from]?.coverage || store.sections[to]?.coverage);
+    u.uFacePresence.value = 0;
     const motion = !store.reduced;
+    const dt = Math.min(0.1, delta);
+    u.uGlitch.value = electricity.advance(
+      dt,
+      motion && !store.booting && !!store.sections.portrait?.coverage && !!cloud?.photo,
+    );
+    u.uGlitchSeed.value = electricity.seed;
+    if (!points.current.visible) return;
+    u.uFrom.value = SECTION_ORDER.findIndex((key) => key === from);
+    u.uTo.value = SECTION_ORDER.findIndex((key) => key === to);
+    u.uTravel.value = store.stage - index;
+    u.uFacePresence.value = from === 'portrait' ? 1 : to === 'portrait' ? u.uTravel.value : 0;
+    layoutJourney(u, store, viewport, size, letters.aspect, cloud, count);
+    const { width: w, height: h } = viewport;
     const pointer = store.pointer;
     const k = motion ? 1 - Math.exp(-Math.min(delta, 0.1) * 7.5) : 1;
     if (pointer.inside) u.uPointer.value.lerp({ x: (pointer.x * w) / 2, y: (pointer.y * h) / 2 }, k);
@@ -143,19 +123,26 @@ export function IdentityParticles({
     const turn = motion && pointer.inside && cloud?.turnColors && pointer.x < -0.33 ? 1 : 0;
     u.uTurn.value = MathUtils.lerp(u.uTurn.value, turn, k * 0.45);
     u.uScatter.value = MathUtils.lerp(u.uScatter.value, motion && pointer.pressed ? 1 : 0, k);
-    u.uIntroSeconds.value = enteredAt.current === null ? 0 : clock.elapsedTime - enteredAt.current;
-    if (!motion && a > 0 && enteredAt.current !== null && u.uIntroSeconds.value < 0.6) invalidate();
-    u.uMotion.value = motion ? 1 : 0;
-    u.uTime.value = motion ? u.uTime.value + Math.min(delta, 0.1) : 0;
-    u.uMorph.value = morph;
+
+    u.uIntroSeconds.value = !motion
+      ? 4.2
+      : enteredAt.current === null
+        ? 0
+        : clock.elapsedTime - enteredAt.current;
+    u.uMotion.value = Number(motion);
+    u.uTime.value = motion ? u.uTime.value + dt : 0;
     u.uDpr.value = gl.getPixelRatio();
-    u.uOpacity.value = Math.min(1, a + (cloud ? b : 0)) * (hasFace ? 1 : 1 - 0.68 * morph);
-    points.current.geometry.setDrawRange(0, morph > 0 ? count : budget.name);
+    u.uBeltYaw.value = store.constellation.yaw;
+    u.uWorkSpin.value = store.workSpin % (2 * Math.PI);
+    u.uWorkVisible.value = Number(work);
+    u.uSurge.value = motion ? Math.max(0, 1 - (performance.now() - store.signalAt) / 1200) ** 2 : 0;
+    points.current.geometry.setDrawRange(0, from === 'hero' && to === 'hero' ? budget.name : count);
+    if (motion && !store.booting) invalidate();
   });
   if (!letters) return null;
   return (
     <>
-      <points ref={points} frustumCulled={false}>
+      <points ref={points} name="journey-particles" frustumCulled={false}>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[letters.positions, 3]} />
           <bufferAttribute
@@ -171,13 +158,17 @@ export function IdentityParticles({
             attach="attributes-turnColor"
             args={[cloud?.turnColors ?? cloud?.colors ?? letters.positions, 3]}
           />
+          <bufferAttribute attach="attributes-satellite" args={[shapes.satellite, 4]} />
+          <bufferAttribute attach="attributes-belt" args={[shapes.belt, 3]} />
+          <bufferAttribute attach="attributes-ring" args={[shapes.ring, 3]} />
+          <bufferAttribute attach="attributes-wave" args={[shapes.wave, 3]} />
           <bufferAttribute attach="attributes-aIndex" args={[indices, 1]} />
         </bufferGeometry>
         <shaderMaterial
           ref={material}
-          uniforms={uniforms}
-          vertexShader={identityVertex}
-          fragmentShader={identityFragment}
+          args={[parameters]}
+          vertexShader={journeyVertex}
+          fragmentShader={journeyFragment}
           transparent
           depthWrite={false}
           blending={AdditiveBlending}

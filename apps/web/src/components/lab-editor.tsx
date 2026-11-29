@@ -3,31 +3,27 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { FieldError, fieldError } from './field-error';
-import { LabBeyondImageField } from './lab-beyond-image-field';
-import { LabMediaField, LabThumbnail } from './lab-media-field';
+import { LabMediaField } from './lab-media-field';
 import { LabMusicField } from './lab-music-field';
-import { MediaPicker } from './media-picker';
 import { RevisionHistory } from './revision-history';
 import { mutate, uploadStudioMedia, validationErrors } from '@/lib/studio-api';
-import type { LabBeyondScene, LabSettings } from '@/server/validation';
+import type { LabSettings } from '@/server/validation';
 
 type Draft = { lab: LabSettings; version: number; published: boolean };
-type Action = 'save' | 'publish' | 'upload' | 'depth' | 'beyond';
+type Action = 'save' | 'publish' | 'upload' | 'depth';
 type ProjectChoice = { slug: string; title: string; published: boolean };
 type ProjectDraft = { project: { slug: string; title: string }; published: boolean; deleted: boolean };
 
 const endpoint = '/api/v1/admin/lab';
-const beyondImageLimit = 12;
 const sectionLabels = {
   boot: 'Boot',
   hero: 'Hero',
-  portrait: 'Portrait',
   experience: 'Experience',
   skills: 'Skills',
   work: 'Work',
-  beyond: 'Beyond code',
   contact: 'Contact',
-};
+  portrait: 'Principle (finale)',
+} satisfies Record<LabSettings['sections'][number]['key'], string>;
 const words = [
   { key: 'heroKicker', label: 'Hero kicker', max: 80 },
   { key: 'heroTagline', label: 'Hero tagline', max: 160 },
@@ -38,7 +34,6 @@ const words = [
   { key: 'experienceTitle', label: 'Experience title', max: 80 },
   { key: 'skillsTitle', label: 'Skills title', max: 80 },
   { key: 'workTitle', label: 'Work title', max: 80 },
-  { key: 'beyondTitle', label: 'Beyond code title', max: 80 },
   { key: 'contactTitle', label: 'Contact title', max: 120 },
   { key: 'contactText', label: 'Contact text', max: 300, rows: 3 },
   { key: 'footerLine', label: 'Footer line', max: 120 },
@@ -169,7 +164,6 @@ export function LabEditor() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState('');
   const [depthError, setDepthError] = useState('');
-  const [beyondError, setBeyondError] = useState('');
   const dirty = !!form && !!draft && JSON.stringify(form) !== JSON.stringify(draft.lab);
   const busy = action !== null;
 
@@ -267,39 +261,11 @@ export function LabEditor() {
     }
   }
 
-  async function createBeyondImage(scene: LabBeyondScene, caption: string) {
-    const mediaId = form?.portrait.frontMediaId;
-    if (!form || !mediaId || busy || form.beyond.length >= beyondImageLimit) return;
-    const fallback = 'Could not create a Beyond code image.';
-    setAction('beyond');
-    setBeyondError('');
-    try {
-      const response = await mutate(endpoint + '/beyond-image', 'POST', { mediaId, scene, caption });
-      const result = (await response.json()) as {
-        id?: string;
-        altText?: string;
-        message?: string;
-        fieldErrors?: Record<string, string>;
-      };
-      if (!response.ok || !result.id || typeof result.altText !== 'string') {
-        setBeyondError(Object.values(result.fieldErrors ?? {})[0] || result.message || fallback);
-        return;
-      }
-      const item = { mediaId: result.id, caption: result.altText };
-      setForm((current) => (current ? { ...current, beyond: [...current.beyond, item] } : current));
-    } catch {
-      setBeyondError(fallback);
-    } finally {
-      setAction(null);
-    }
-  }
-
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void saveOrPublish(false);
   }
 
-  const sections = form && [...form.sections].sort((a, b) => a.order - b.order);
   const errorAt = (field: string) => fieldError(errors, 'lab.' + field);
 
   return (
@@ -309,7 +275,7 @@ export function LabEditor() {
           Lab<span>.</span>
         </h1>
       </header>
-      {!form || !draft || !sections ? (
+      {!form || !draft ? (
         <p role="status">{message || 'Loading…'}</p>
       ) : (
         <>
@@ -333,7 +299,7 @@ export function LabEditor() {
                   checked={form.mainSiteLink}
                   onChange={(e) => update('mainSiteLink', e.target.checked)}
                 />
-                Show “Step inside” on the main site
+                Show “Step inside” on the main site and the return link in the Lab footer
               </label>
               <label>
                 Boot sequence
@@ -375,39 +341,28 @@ export function LabEditor() {
             </fieldset>
             <fieldset className="studio-fieldset" disabled={busy}>
               <legend>Sections</legend>
-              {sections.map((section, index) => (
-                <div className="studio-section-setting" key={section.key}>
-                  <div className="studio-section-heading">
-                    <label className="studio-check">
-                      <input
-                        type="checkbox"
-                        checked={section.enabled}
-                        disabled={section.key === 'hero' || section.key === 'contact'}
-                        onChange={(e) =>
-                          update(
-                            'sections',
-                            form.sections.map((item) =>
-                              item.key === section.key ? { ...item, enabled: e.target.checked } : item,
-                            ),
-                          )
-                        }
-                      />
-                      {sectionLabels[section.key]}
-                    </label>
-                    <OrderButtons
-                      label={sectionLabels[section.key]}
-                      index={index}
-                      count={sections.length}
-                      onMove={(by) =>
+              <p className="studio-muted">The section order is fixed.</p>
+              <div className="studio-lab-sections">
+                {form.sections.map((section) => (
+                  <label className="studio-check" key={section.key}>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={section.enabled}
+                      disabled={section.key === 'hero' || section.key === 'contact'}
+                      onChange={(e) =>
                         update(
                           'sections',
-                          moveItem(sections, index, by).map((item, next) => ({ ...item, order: next * 10 })),
+                          form.sections.map((item) =>
+                            item.key === section.key ? { ...item, enabled: e.target.checked } : item,
+                          ),
                         )
                       }
                     />
-                  </div>
-                </div>
-              ))}
+                    {sectionLabels[section.key]}
+                  </label>
+                ))}
+              </div>
               <FieldError message={errorAt('validSections') || errorAt('sections')} />
             </fieldset>
             <fieldset className="studio-fieldset" disabled={busy}>
@@ -474,67 +429,6 @@ export function LabEditor() {
               <p className="studio-muted">None selected uses the main site&apos;s order</p>
               <LabProjects selected={form.projects} onChange={(slugs) => update('projects', slugs)} />
               <FieldError message={errorAt('projects')} />
-            </fieldset>
-            <fieldset className="studio-fieldset" disabled={busy}>
-              <legend>Beyond code</legend>
-              <p className="studio-muted">Enable Beyond code under Sections to show these images.</p>
-              <LabBeyondImageField
-                disabled={busy || !form.portrait.frontMediaId || form.beyond.length >= beyondImageLimit}
-                creating={action === 'beyond'}
-                error={beyondError}
-                onCreate={createBeyondImage}
-              />
-              {form.beyond.map((item, index) => (
-                <div className="studio-row-card" key={index}>
-                  <LabThumbnail mediaId={item.mediaId} />
-                  <FieldError message={errorAt(`beyond[${index}].mediaId`)} />
-                  <label>
-                    Caption
-                    <input
-                      value={item.caption}
-                      maxLength={160}
-                      onChange={(e) =>
-                        update(
-                          'beyond',
-                          form.beyond.map((row, i) =>
-                            i === index ? { ...row, caption: e.target.value } : row,
-                          ),
-                        )
-                      }
-                    />
-                    <FieldError message={errorAt(`beyond[${index}].caption`)} />
-                  </label>
-                  <div className="studio-actions">
-                    <button
-                      className="text-link"
-                      type="button"
-                      onClick={() =>
-                        update(
-                          'beyond',
-                          form.beyond.filter((_, i) => i !== index),
-                        )
-                      }
-                    >
-                      Remove
-                    </button>
-                    <OrderButtons
-                      label={item.caption || `image ${index + 1}`}
-                      index={index}
-                      count={form.beyond.length}
-                      onMove={(by) => update('beyond', moveItem(form.beyond, index, by))}
-                    />
-                  </div>
-                </div>
-              ))}
-              {form.beyond.length < beyondImageLimit && (
-                <MediaPicker
-                  type="image"
-                  label="Add image"
-                  disabled={busy}
-                  onSelect={(asset) => update('beyond', [...form.beyond, { mediaId: asset.id, caption: '' }])}
-                />
-              )}
-              <FieldError message={errors['lab.beyond']} />
             </fieldset>
             <div className="studio-actions">
               <button className="button primary" disabled={busy || !dirty}>

@@ -1,12 +1,15 @@
 import Image from 'next/image';
+import Link from 'next/link';
 import { useState } from 'react';
 import type { LabSettings } from '@/server/validation';
 import type { LabStore } from '../lab-store';
 
 function Principle({ text, highlight }: { text: string; highlight: string }) {
   const start = highlight ? text.indexOf(highlight) : -1;
+  if (!text) return null;
   return (
-    <h2 className="lab-principle" aria-label={text || 'Principle'}>
+    <p className="lab-principle">
+      <span className="lab-sr">{text}</span>
       {Array.from(text.matchAll(/^([^\n]*)$/gm), (match, i) => {
         const line = match[1];
         const offset = match.index;
@@ -28,7 +31,7 @@ function Principle({ text, highlight }: { text: string; highlight: string }) {
           </span>
         );
       })}
-    </h2>
+    </p>
   );
 }
 
@@ -39,6 +42,9 @@ export function Portrait({
   orb,
   reduced,
   store,
+  name,
+  footerLine,
+  mainSiteLink,
 }: {
   copy: LabSettings['copy'];
   portrait: LabSettings['portrait'];
@@ -46,57 +52,82 @@ export function Portrait({
   orb: boolean;
   reduced: boolean;
   store: LabStore;
+  name: string;
+  footerLine: string;
+  mainSiteLink: boolean;
 }) {
   const [failed, setFailed] = useState(false);
   const photo = !!portrait.frontMediaId && (staticMode ? !failed : !orb);
   return (
-    <div className="lab-stage lab-portrait-stage" data-photo={photo}>
-      {staticMode && photo && (
-        <div className="lab-photo">
-          <Image
-            unoptimized
-            fill
-            sizes="(max-width: 720px) 90vw, 42vw"
-            src={`/api/v1/public/media/${portrait.frontMediaId}`}
-            alt={portrait.alt}
-            onError={() => setFailed(true)}
-          />
+    <>
+      <div className="lab-finale">
+        <div className="lab-stage lab-portrait-stage" data-photo={photo}>
+          {staticMode && photo && (
+            <div className="lab-photo">
+              <Image
+                unoptimized
+                fill
+                sizes="(max-width: 720px) 90vw, 42vw"
+                src={`/api/v1/public/media/${portrait.frontMediaId}`}
+                alt={portrait.alt}
+                onError={() => setFailed(true)}
+              />
+            </div>
+          )}
+          {!staticMode && photo && portrait.alt && <span className="lab-sr">{portrait.alt}</span>}
+          <div className="lab-portrait-copy" data-reveal-group>
+            <h2 className="lab-label" data-reveal>
+              Principle
+            </h2>
+            <Principle text={copy.principle} highlight={copy.principleHighlight} />
+            {copy.drives && (
+              <p className="lab-drives" data-reveal>
+                {copy.drives}
+              </p>
+            )}
+            {!staticMode && !reduced && (
+              <button
+                className="lab-scatter"
+                type="button"
+                data-lab-scatter
+                data-reveal
+                onKeyDown={(event) => {
+                  if (event.key === ' ' || event.key === 'Enter') {
+                    event.preventDefault();
+                    store.scatter(true);
+                  }
+                }}
+                onKeyUp={(event) => {
+                  if (event.key === ' ' || event.key === 'Enter') {
+                    event.preventDefault();
+                    store.scatter(false);
+                  }
+                }}
+                onBlur={() => store.scatter(false)}
+              >
+                Hold to scatter
+              </button>
+            )}
+          </div>
         </div>
-      )}
-      {!staticMode && photo && portrait.alt && <span className="lab-sr">{portrait.alt}</span>}
-      <div className="lab-portrait-copy" data-reveal-group>
-        <p className="lab-label" data-reveal>
-          Principle
-        </p>
-        <Principle text={copy.principle} highlight={copy.principleHighlight} />
-        {copy.drives && (
-          <p className="lab-drives" data-reveal>
-            {copy.drives}
+      </div>
+      <footer className="lab-footer" data-reveal-group>
+        {footerLine && (
+          <p className="lab-footer-line" data-reveal>
+            {footerLine}
           </p>
         )}
-      </div>
-      {!staticMode && !reduced && (
-        <button
-          className="lab-scatter"
-          type="button"
-          data-lab-scatter
-          onKeyDown={(event) => {
-            if (event.key === ' ' || event.key === 'Enter') {
-              event.preventDefault();
-              store.scatter(true);
-            }
-          }}
-          onKeyUp={(event) => {
-            if (event.key === ' ' || event.key === 'Enter') {
-              event.preventDefault();
-              store.scatter(false);
-            }
-          }}
-          onBlur={() => store.scatter(false)}
-        >
-          Hold to scatter
-        </button>
-      )}
-    </div>
+        <div className="lab-footer-meta" data-reveal>
+          {mainSiteLink && (
+            <Link className="lab-back" href="/">
+              <span aria-hidden="true">←</span> Back to main site
+            </Link>
+          )}
+          <p>
+            © {new Date().getFullYear()} {name}
+          </p>
+        </div>
+      </footer>
+    </>
   );
 }

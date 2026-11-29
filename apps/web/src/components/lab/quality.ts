@@ -4,9 +4,8 @@ export const quality = {
   high: {
     name: 24000,
     portrait: 90000,
-    beamDust: 220,
+    planet: 6500,
     gridSegments: 120,
-    contactFlow: 9000,
     dpr: 2,
     bloom: 0.42,
     chromatic: true,
@@ -14,9 +13,8 @@ export const quality = {
   medium: {
     name: 17000,
     portrait: 62000,
-    beamDust: 150,
+    planet: 4200,
     gridSegments: 96,
-    contactFlow: 6000,
     dpr: 1.65,
     bloom: 0.32,
     chromatic: true,
@@ -24,9 +22,8 @@ export const quality = {
   low: {
     name: 9500,
     portrait: 40000,
-    beamDust: 72,
+    planet: 2200,
     gridSegments: 64,
-    contactFlow: 3200,
     dpr: 1.25,
     bloom: 0.2,
     chromatic: false,

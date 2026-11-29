@@ -235,6 +235,47 @@
   padding: 0 6px;
   font-weight: 600;
 }
+.studio-app .studio-lab-sections {
+  display: grid;
+  gap: 10px;
+}
+.studio-app .studio-lab-sections input[role='switch'] {
+  appearance: none;
+  display: grid;
+  align-items: center;
+  flex: none;
+  min-width: 32px;
+  height: 18px;
+  padding: 2px;
+  border-radius: 999px;
+}
+.studio-app .studio-lab-sections input[role='switch']::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.studio-app .studio-lab-sections input[role='switch']:checked {
+  border-color: var(--accent);
+}
+.studio-app .studio-lab-sections input[role='switch']:checked::before {
+  justify-self: end;
+  color: var(--accent);
+}
+.studio-app .studio-lab-sections input[role='switch']:disabled {
+  opacity: 0.65;
+}
+@media (forced-colors: active) {
+  .studio-app .studio-lab-sections input[role='switch'] {
+    appearance: auto;
+    display: revert;
+    min-width: auto;
+  }
+  .studio-app .studio-lab-sections input[role='switch']::before {
+    content: none;
+  }
+}
 .studio-app .studio-fieldset legend small,
 .studio-app label small {
   color: var(--muted);

@@ -1,6 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react';
 import Lenis from 'lenis';
-import { clamp, type LabSection, type LabStore, type SectionKey } from './lab-store';
+import { clamp, journeyStage, roleOrbit, type LabSection, type LabStore, type SectionKey } from './lab-store';
 
 export function useLabScroll(
   root: RefObject<HTMLElement | null>,
@@ -18,6 +18,7 @@ export function useLabScroll(
       return el ? [{ key, el }] : [];
     });
     const coarse = matchMedia('(any-pointer: coarse)');
+    store.update({ stageKeys: elements.map(({ key }) => key) });
     const roles = Array.from(container.querySelectorAll<HTMLElement>('[data-lab-role]'));
     let lenis: Lenis | null = null;
     const configure = () => {
@@ -55,7 +56,7 @@ export function useLabScroll(
       let best = -1;
       let next = current;
       let nearest = -1;
-      for (const { key, el } of elements) {
+      const rects = elements.map(({ key, el }) => {
         const rect = el.getBoundingClientRect();
         const section = store.measureSection(key, rect.top, rect.height, h);
         if (key === 'skills' && section.coverage > 0) store.constellation.measure();
@@ -66,12 +67,15 @@ export function useLabScroll(
             if (nearest < 0 || Math.abs(store.roleOffsets[i]) < Math.abs(store.roleOffsets[nearest]))
               nearest = i;
           });
+          store.update({ orbit: roleOrbit(store.roleOffsets) });
         }
         if (section.coverage > best) {
           best = section.coverage;
           next = key;
         }
-      }
+        return rect;
+      });
+      store.update({ stage: journeyStage(rects, h) });
       if (next !== current) {
         current = next;
         setActive(next);
@@ -92,6 +96,7 @@ export function useLabScroll(
       resize.observe(el);
       intersection.observe(el);
     }
+    roles.forEach((role) => resize.observe(role));
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
     return () => {

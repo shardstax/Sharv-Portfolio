@@ -61,7 +61,19 @@ function ServiceGraph({ labels, live }: { labels: string[]; live: boolean }) {
   );
 }
 
-function RoleCard({ role, motion, active }: { role: Roles[number]; motion: boolean; active: boolean }) {
+function RoleCard({
+  role,
+  motion,
+  active,
+  index,
+  total,
+}: {
+  role: Roles[number];
+  motion: boolean;
+  active: boolean;
+  index: number;
+  total: number;
+}) {
   const { entry, labels } = role;
   const graph = useRef<HTMLDivElement>(null);
   const [graphVisible, setGraphVisible] = useState(false);
@@ -73,8 +85,13 @@ function RoleCard({ role, motion, active }: { role: Roles[number]; motion: boole
   }, [motion]);
   return (
     <div className="lab-role-stop" data-lab-role>
-      <article className="lab-role-card" data-reveal>
-        <p className="lab-label">{entry.period}</p>
+      <article className="lab-panel lab-role-card" data-reveal>
+        <div className="lab-role-meta">
+          <p className="lab-label">{entry.period}</p>
+          <span>
+            {String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
+          </span>
+        </div>
         <h3>{entry.organization}</h3>
         <p className="lab-role-title">{entry.title}</p>
         <div className="lab-role-body">
@@ -123,7 +140,14 @@ export function Experience({
       </h2>
       <div className="lab-role-track">
         {roles.map((role, i) => (
-          <RoleCard key={i} role={role} motion={motion} active={activeRole === i} />
+          <RoleCard
+            key={i}
+            role={role}
+            motion={motion}
+            active={activeRole === i}
+            index={i}
+            total={roles.length}
+          />
         ))}
         {!roles.length && (
           <p className="lab-empty" data-reveal>

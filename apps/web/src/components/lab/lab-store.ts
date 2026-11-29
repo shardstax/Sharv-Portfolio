@@ -7,17 +7,37 @@ export type LabSection = { key: SectionKey; title: string };
 export type SectionFrame = { progress: number; coverage: number; nearby: boolean };
 export const clamp = (n: number, low = 0, high = 1) => Math.max(low, Math.min(high, n));
 
+/**
+ * The Lab always tells the story in this order: the name, the journey through experience,
+ * skills and work, a way to get in touch, and finally the face and the principle behind it.
+ */
+export const SECTION_ORDER = [
+  'hero',
+  'experience',
+  'skills',
+  'work',
+  'contact',
+  'portrait',
+] as const satisfies readonly SectionKey[];
+
+const fallbackTitles: Record<(typeof SECTION_ORDER)[number], string> = {
+  hero: 'Hero',
+  experience: 'Experience',
+  skills: 'Skills',
+  work: 'Selected work',
+  contact: 'Contact',
+  portrait: 'Principle',
+};
+
 export function contentSections(lab: LabSettings): LabSection[] {
-  return lab.sections
-    .filter((section) => section.enabled)
-    .sort((a, b) => a.order - b.order)
-    .flatMap(({ key }) => {
-      if (key === 'boot') return [];
-      const label = key[0].toUpperCase() + key.slice(1);
-      return [
-        { key, title: key === 'hero' || key === 'portrait' ? label : lab.copy[`${key}Title`] || label },
-      ];
-    });
+  const enabled = new Set(lab.sections.filter((section) => section.enabled).map((section) => section.key));
+  return SECTION_ORDER.filter((key) => enabled.has(key)).map((key) => ({
+    key,
+    title:
+      key === 'hero' || key === 'portrait'
+        ? fallbackTitles[key]
+        : lab.copy[`${key}Title`] || fallbackTitles[key],
+  }));
 }
 
 export function sectionFrame(top: number, height: number, viewport: number): SectionFrame {
@@ -29,6 +49,28 @@ export function sectionFrame(top: number, height: number, viewport: number): Sec
 }
 
 type PaintConstellation = (project: ProjectPoint, width: number, height: number) => void;
+
+/** Rectangles are in viewport coordinates, in document order. */
+export function journeyStage(rects: readonly { top: number; height: number }[], viewport: number) {
+  for (let i = 0; i < rects.length - 1; i++) {
+    const end = rects[i].top + Math.max(0, rects[i].height - viewport);
+    if (end >= 0) return i;
+    const next = rects[i + 1].top;
+    if (next > 0) return i - end / (next - end);
+  }
+  return Math.max(0, rects.length - 1);
+}
+
+/** Each card centre is a station, even when expanded cards have unequal heights. */
+export function roleOrbit(offsets: readonly number[]) {
+  if (offsets.length < 2 || offsets[0] >= 0) return 0;
+  for (let i = 1; i < offsets.length; i++) {
+    if (offsets[i] > 0) {
+      return (i - 1 - offsets[i - 1] / (offsets[i] - offsets[i - 1])) / (offsets.length - 1);
+    }
+  }
+  return 1;
+}
 
 class ConstellationView {
   private surface: HTMLDivElement | null = null;
@@ -84,6 +126,19 @@ class ConstellationView {
 
 export class LabStore {
   progress = 0;
+  /**
+   * Where the particle journey is: a whole number while a section holds the screen (its index in
+   * the visible sections), and a fraction while one section hands over to the next.
+   */
+  stage = 0;
+  /** The keys of the visible sections, in order, so a stage number can be read as a section. */
+  stageKeys: SectionKey[] = [];
+  /** How far the satellite has travelled around the experience planet, from 0 to 1. */
+  orbit = 0;
+  /** The work carousel's rotation in radians; it only ever grows or shrinks, it never wraps. */
+  workSpin = 0;
+  /** When the visitor last typed in the contact form, from performance.now(). */
+  signalAt = -Infinity;
   velocity = 0;
   measuredAt = 0;
   sections: Partial<Record<SectionKey, SectionFrame>> = {};
@@ -100,7 +155,17 @@ export class LabStore {
     fields: Partial<
       Pick<
         LabStore,
-        'progress' | 'velocity' | 'measuredAt' | 'tier' | 'reduced' | 'booting' | 'invalidate' | 'navigate'
+        | 'progress'
+        | 'velocity'
+        | 'measuredAt'
+        | 'stageKeys'
+        | 'stage'
+        | 'orbit'
+        | 'tier'
+        | 'reduced'
+        | 'booting'
+        | 'invalidate'
+        | 'navigate'
       >
     >,
   ) {
@@ -113,6 +178,16 @@ export class LabStore {
     return frame;
   }
 
+  spinWork(radians: number) {
+    this.workSpin = radians;
+    this.invalidate?.();
+  }
+
+  signal() {
+    this.signalAt = performance.now();
+    this.invalidate?.();
+  }
+
   scatter(pressed: boolean) {
     this.pointer.pressed = pressed;
     this.invalidate?.();
@@ -120,5 +195,8 @@ export class LabStore {
 
   clearSections() {
     this.sections = {};
+    this.stageKeys = [];
+    this.stage = this.orbit = 0;
+    this.roleOffsets = [];
   }
 }

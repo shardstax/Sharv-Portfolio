@@ -2,7 +2,45 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildConstellation } from '../src/components/lab/constellation.ts';
 import { journeyRoles } from '../src/components/lab/journey.ts';
-import { LabStore } from '../src/components/lab/lab-store.ts';
+import { journeyStage, roleOrbit, LabStore } from '../src/components/lab/lab-store.ts';
+
+test('measured sections hold at viewport boundaries and transfer linearly in either direction', () => {
+  const stage = (scroll) =>
+    journeyStage(
+      [
+        { top: -scroll, height: 1200 },
+        { top: 1200 - scroll, height: 800 },
+        { top: 2000 - scroll, height: 1600 },
+      ],
+      800,
+    );
+  for (const [y, expected] of [
+    [-10, 0],
+    [0, 0],
+    [400, 0],
+    [600, 0.25],
+    [1200, 1],
+    [1600, 1.5],
+    [2000, 2],
+    [3000, 2],
+    [800, 0.5],
+  ]) {
+    assert.equal(stage(y), expected);
+  }
+  assert.equal(journeyStage([], 800), 0);
+  assert.equal(journeyStage([{ top: -800, height: 800 }], 800), 0);
+});
+
+test('the satellite meets each card at its centre even when cards have unequal heights', () => {
+  const centers = [100, 500, 1100, 1260];
+  const at = (y) => roleOrbit(centers.map((center) => center - y));
+  assert.equal(at(-500), 0);
+  centers.forEach((y, i) => assert.equal(at(y), i / 3));
+  assert.equal(at(800), 0.5);
+  assert.equal(at(1500), 1);
+  assert.equal(roleOrbit([]), 0);
+  assert.equal(roleOrbit([-2]), 0);
+});
 
 test('a highlighted star stays still after drag momentum decays', () => {
   const view = new LabStore().constellation;

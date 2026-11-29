@@ -1,14 +1,21 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { CanvasTexture, SRGBColorSpace, type Mesh, type MeshBasicMaterial, type Vector3 } from 'three';
+import {
+  CanvasTexture,
+  MathUtils,
+  SRGBColorSpace,
+  type Mesh,
+  type MeshBasicMaterial,
+  type Vector3,
+} from 'three';
 
 type Still = { image: HTMLCanvasElement; x: number; y: number; width: number; height: number };
 type Shared = {
   uFaceLayout: { value: Vector3 };
-  uMorph: { value: number };
+  uFacePresence: { value: number };
+  uGlitch: { value: number };
   uTurn: { value: number };
   uScatter: { value: number };
-  uOpacity: { value: number };
 };
 
 /**
@@ -27,15 +34,16 @@ export function PortraitStill({ still, shared }: { still: Still; shared: Shared 
 
   useFrame(() => {
     if (!mesh.current || !material.current) return;
-    const presence =
-      shared.uOpacity.value * shared.uMorph.value * (1 - shared.uTurn.value) * (1 - shared.uScatter.value);
+    // The photo only settles in once the travelling particles have nearly landed on the face.
+    const landed = MathUtils.smoothstep(shared.uFacePresence.value, 0.82, 1);
+    const presence = landed * (1 - shared.uTurn.value) * (1 - shared.uScatter.value);
     mesh.current.visible = presence > 0.01;
     if (!mesh.current.visible) return;
     const layout = shared.uFaceLayout.value;
     const scale = layout.z;
     mesh.current.position.set(layout.x + still.x * scale, layout.y + still.y * scale, -0.02 * scale);
     mesh.current.scale.set(still.width * scale, still.height * scale, 1);
-    material.current.opacity = 0.26 * presence;
+    material.current.opacity = 0.26 * presence * (1 - 0.62 * shared.uGlitch.value);
   });
 
   return (

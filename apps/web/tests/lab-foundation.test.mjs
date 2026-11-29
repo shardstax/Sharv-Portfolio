@@ -3,7 +3,7 @@ import test from 'node:test';
 import { contentSections, sectionFrame } from '../src/components/lab/lab-store.ts';
 import { measureForeground } from '../src/components/lab/scenes/portrait-depth.ts';
 
-test('Lab navigation follows published order and copy, including when the portrait precedes the hero', () => {
+test('Lab navigation keeps the enabled chapters in story order and closes with Principle', () => {
   const settings = {
     sections: [
       { key: 'hero', enabled: true, order: 30 },
@@ -11,13 +11,14 @@ test('Lab navigation follows published order and copy, including when the portra
       { key: 'work', enabled: true, order: 40 },
       { key: 'portrait', enabled: true, order: 10 },
       { key: 'skills', enabled: false, order: 20 },
+      { key: 'beyond', enabled: true, order: 50 },
     ],
     copy: { workTitle: 'Recent builds' },
   };
   assert.deepEqual(contentSections(settings), [
-    { key: 'portrait', title: 'Portrait' },
     { key: 'hero', title: 'Hero' },
     { key: 'work', title: 'Recent builds' },
+    { key: 'portrait', title: 'Principle' },
   ]);
   assert.equal(settings.sections[0].key, 'hero');
   settings.sections[3].enabled = false;

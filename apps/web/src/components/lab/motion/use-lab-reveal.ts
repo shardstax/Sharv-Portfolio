@@ -14,7 +14,8 @@ export function useLabReveal(root: RefObject<HTMLElement | null>, enabled: boole
           const group = target.closest('[data-reveal-group]');
           if (group) {
             const index = stagger.get(group) ?? 0;
-            target.style.setProperty('--lab-reveal-delay', `${Math.min(index, 5) * 55}ms`);
+            const interval = group.classList.contains('lab-portrait-copy') ? 135 : 55;
+            target.style.setProperty('--lab-reveal-delay', `${Math.min(index, 5) * interval}ms`);
             stagger.set(group, index + 1);
           }
           target.dataset.labReveal = 'animated';

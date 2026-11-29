@@ -16,7 +16,6 @@ export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
 const labMediaReference = (id: string | Fragment) => sql`(
   ${id} IN (r.payload#>>'{portrait,frontMediaId}', r.payload#>>'{portrait,angleMediaId}', r.payload#>>'{portrait,depthMediaId}', r.payload->>'musicMediaId')
-  OR r.payload->'beyond' @> jsonb_build_array(jsonb_build_object('mediaId', ${id}::text))
 )`;
 
 const ASSET_COLUMNS = sql`m.id, m.original_name, m.mime_type, m.size_bytes, m.width, m.height, m.alt_text, (m.deleted_at IS NOT NULL) AS deleted,
